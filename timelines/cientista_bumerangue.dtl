@@ -1,0 +1,19 @@
+join cientista (cientistaradio) leftmost [mirrored="true"]
+[signal arg="caixa"]
+cientista (cientistaradio): Esse domo pede o átomo de carbono montado. É o mesmo jeito do hidrogênio e do oxigênio, só que com mais partículas.
+[signal arg="z"]
+cientista: O número de cima da caixinha é o Z, o número atômico. Ele conta os prótons, e o carbono tem 6.
+[signal arg="protons"]
+cientista: Então são 6 prótons no núcleo.
+[signal arg="a"]
+cientista: O número de baixo é a massa atômica, o A. Arredondando, 12,011 vira 12.
+[signal arg="neutrons"]
+cientista: A massa vem do núcleo, somando prótons e nêutrons. 12 menos 6 dá 6 nêutrons.
+[signal arg="eletrons"]
+cientista: No átomo neutro, os elétrons são tantos quanto os prótons. São 6, girando em camadas.
+[signal arg="camada_k"]
+cientista: A camada K, a de dentro, só comporta 2 elétrons. E ela enche primeiro.
+[signal arg="camada_l"]
+cientista: Os outros 4 vão para a camada L.
+[signal arg="setas"]
+cientista: A seta de cima põe a partícula no átomo, e a de baixo tira. O número fica verde quando bate.

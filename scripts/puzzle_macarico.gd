@@ -17,7 +17,16 @@ extends CanvasLayer
 # A tela é a do puzzle do foguete (combustão do hidrogênio): setas sobem e
 # descem cada coeficiente, as moléculas aparecem, e a contagem de átomos dos
 # reagentes e dos produtos fica verde quando bate. A diferença é que aqui o
-# Dr. Chico NÃO ajuda — quem responde é o próprio terminal, no rodapé.
+# cientista não guia passo a passo — quem responde é o próprio terminal, no
+# rodapé.
+#
+# O CIENTISTA EXPLICA DE NOVO, se pedirem. No canto de cima à direita fica o
+# rosto dele (scripts/ui/botao_do_cientista.gd): clicou, ele lembra o MÉTODO
+# por cima da tela (timelines/cientista_macarico_1.dtl e _2.dtl) — uma
+# molécula de cada e, depois, mais uma onde o elemento estiver em menor
+# quantidade — com o holofote nas setas de cima e depois na contagem (ROTEIROS
+# e retangulos_para). As setas ela já conhece do foguete: ele não as explica.
+# Enquanto ele fala, a tela não responde; os coeficientes ficam como estavam.
 #
 # DE CIMA PARA BAIXO: a contagem dos átomos (Reagentes / Produtos), depois a
 # equação escrita e, embaixo dela, as moléculas. Cada termo da equação fica
@@ -62,6 +71,7 @@ signal progresso_mudou(dados: Dictionary)
 
 const TERMO := preload("res://scenes/ui/termo_equacao.tscn")
 const FONTE := preload("res://assets/fonts/ari-w9500-display.ttf")
+const BotaoDoCientista := preload("res://scripts/ui/botao_do_cientista.gd")
 const EquacaoSobreColunas := preload("res://scripts/ui/equacao_sobre_colunas.gd")
 
 const ETAPAS := [
@@ -86,8 +96,9 @@ const ETAPAS := [
 const COEF_MAX := 4
 ## Rodapé da tela final. {interact} vira "E" no teclado e □ no controle.
 const TXT_ABRIR_DOMO := "APERTE {interact} PARA ABRIR O DOMO"
-## Ordem dos elementos na contagem de átomos.
-const ORDEM_ELEMENTOS := ["C", "H", "O"]
+## Ordem dos elementos na contagem de átomos (C, O, H, pedido do usuário — a
+## mesma em que o cientista os cita na explicação).
+const ORDEM_ELEMENTOS := ["C", "O", "H"]
 
 # ── Montagem da linha de termos (px do Display) ──
 const LARGURA_MAIS := 40.0
@@ -99,6 +110,22 @@ const FONTE_EQUACAO_MIN := 18
 ## Quanto um termo escrito pode passar da largura da coluna dele (para os dois
 ## lados somados) sem encostar no "+" vizinho.
 const FOLGA_DO_TERMO := 6.0
+
+# ── A explicação do cientista (ver scripts/ui/explicacao_no_puzzle.gd) ──
+## Uma fala por etapa, SÓ COM O MÉTODO: as setas ela já conhece do puzzle do
+## foguete, então ele não as explica — diz para começar com uma molécula de
+## cada e, depois, adicionar onde o elemento estiver em menor quantidade.
+## Cada [signal arg="..."] da fala leva o holofote para um lugar (os nomes do
+## retangulos_para). O botão de confirmar fica de fora: com a fala na tela, ele
+## cai embaixo do nome de quem fala.
+const SINAIS_DA_EXPLICACAO := {
+	"setas_de_cima": {"mostrar": ["setas_de_cima"]},
+	"contagem": {"mostrar": ["contagem"]},
+}
+const ROTEIROS := [
+	[{"fala": "cientista_macarico_1", "mostrar": ["setas_de_cima"], "sinais": SINAIS_DA_EXPLICACAO}],
+	[{"fala": "cientista_macarico_2", "mostrar": ["setas_de_cima"], "sinais": SINAIS_DA_EXPLICACAO}],
+]
 
 const COR_AMARELO := Color(1, 0.85, 0)
 const COR_CERTO := Color.GREEN
@@ -132,6 +159,11 @@ var _molde_da_linha: Array = []
 var _rodape_texto: String = ""
 var _rodape_padrao: String = ""
 var _rodape_cursor: bool = false
+## O holofote e a explicação do cientista (os nomes que a ExplicacaoNoPuzzle
+## procura), e o rosto dele no canto, que a pede.
+var destaque: DestaqueTutorial
+var explicacao: ExplicacaoNoPuzzle
+var botao_do_cientista: BotaoDoCientista
 
 @onready var tela: TextureRect = $RootControl/Tela
 @onready var led: ColorRect = $RootControl/Tela/Led
@@ -177,6 +209,14 @@ func _ready() -> void:
 	# não pode deixar a peça fora do lugar.
 	for no: Control in [grupo_equacao, botao_confirmar]:
 		no.set_meta("pos_base", no.position)
+	# O rosto do cientista no canto e, por cima de tudo, o holofote.
+	botao_do_cientista = BotaoDoCientista.new()
+	$RootControl.add_child(botao_do_cientista)
+	destaque = DestaqueTutorial.new()
+	destaque.name = "Destaque"
+	destaque.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	$RootControl.add_child(destaque)
+	explicacao = ExplicacaoNoPuzzle.new(self, ROTEIROS[0])
 
 
 # ------------------------- ABRIR E FECHAR -------------------------
@@ -197,6 +237,7 @@ func abrir_puzzle() -> void:
 
 func fechar_puzzle(resolvido: bool) -> void:
 	_sessao += 1
+	explicacao.cancelar()
 	hide()
 	Interacao.marcar_tela_aberta(self, false)
 	set_process(false)
@@ -251,6 +292,9 @@ func _resetar() -> void:
 	grupo_liberado.modulate = Color.WHITE
 
 	_montar_etapa(_etapa_liberada)
+	destaque.limpar(true)
+	botao_do_cientista.sobre = false
+	_mostrar_o_cientista()
 
 
 # A tela "liga" como monitor de tubo: uma linha que abre na vertical.
@@ -391,10 +435,14 @@ func _process(delta: float) -> void:
 	var texto := _rodape_texto + ("_" if cursor_visivel else "")
 	if rodape.text != texto:
 		rodape.text = texto
+	_mostrar_o_cientista()
 
 
 func _input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if explicacao.falando:
+		# A fala do cientista está por cima: clique e teclas são dela.
 		return
 	get_viewport().set_input_as_handled()
 	# A tela está por cima de tudo: o E que fecha o puzzle não pode sobrar para
@@ -436,7 +484,7 @@ func _pode_mexer() -> bool:
 
 # ------------------------- CONTROLE (ver cursor_virtual.gd) -------------------------
 
-## As setas de cada termo e o botão de confirmar.
+## As setas de cada termo, o botão de confirmar e o rosto do cientista.
 func alvos_do_cursor() -> Array[Rect2]:
 	var alvos: Array[Rect2] = []
 	if not _pode_mexer():
@@ -445,6 +493,8 @@ func alvos_do_cursor() -> Array[Rect2]:
 		alvos.append(termo.retangulo_do_botao(1))
 		alvos.append(termo.retangulo_do_botao(-1))
 	alvos.append(_retangulo_do_confirmar())
+	if botao_do_cientista.visible:
+		alvos.append(botao_do_cientista.retangulo())
 	return alvos
 
 
@@ -469,6 +519,9 @@ func _ao_trocar_controle(_em_uso: bool) -> void:
 func _clicar(pos: Vector2) -> void:
 	if not _pode_mexer():
 		return
+	if botao_do_cientista.contem(pos):
+		explicar()
+		return
 	if _retangulo_do_confirmar().has_point(pos):
 		_confirmar()
 		return
@@ -481,8 +534,9 @@ func _clicar(pos: Vector2) -> void:
 
 func _atualizar_cursor(pos: Vector2) -> void:
 	var sobre := false
+	botao_do_cientista.sobre = _pode_mexer() and botao_do_cientista.contem(pos)
 	if _pode_mexer():
-		sobre = _retangulo_do_confirmar().has_point(pos)
+		sobre = botao_do_cientista.sobre or _retangulo_do_confirmar().has_point(pos)
 		for termo in _termos:
 			if sobre:
 				break
@@ -490,6 +544,43 @@ func _atualizar_cursor(pos: Vector2) -> void:
 	elif aguardando_fechamento:
 		sobre = true
 	Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if sobre else Input.CURSOR_ARROW)
+
+
+# ------------------------- O CIENTISTA EXPLICA (ver explicacao_no_puzzle.gd) -------------------------
+
+## O rosto do cientista foi clicado: ele explica de novo a etapa que está na
+## tela. Os coeficientes ficam como estão.
+func explicar() -> void:
+	if not _pode_mexer() or explicacao.ativa():
+		return
+	botao_do_cientista.sobre = false
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	explicacao = ExplicacaoNoPuzzle.new(self, ROTEIROS[etapa])
+	explicacao.comecar()
+	_mostrar_o_cientista()
+
+
+## O rosto fica no canto enquanto há equação para balancear e ele não está
+## falando.
+func _mostrar_o_cientista() -> void:
+	botao_do_cientista.visible = _pode_mexer() and not explicacao.ativa()
+
+
+## Os lugares da tela que o holofote acende, pelos nomes dos ROTEIROS.
+func retangulos_para(nomes: Array) -> Array[Rect2]:
+	var retangulos: Array[Rect2] = []
+	for nome in nomes:
+		match nome:
+			"contagem":
+				retangulos.append(reagentes_titulo.get_global_rect().merge(reagentes_valor.get_global_rect()))
+				retangulos.append(produtos_titulo.get_global_rect().merge(produtos_valor.get_global_rect()))
+			"setas_de_cima":
+				# As que adicionam uma molécula: uma por substância.
+				for termo in _termos:
+					retangulos.append(termo.retangulo_do_botao(1).grow(4.0))
+			_:
+				push_warning("PuzzleMacarico: lugar \"%s\" desconhecido" % nome)
+	return retangulos
 
 
 func _retangulo_do_confirmar() -> Rect2:

@@ -159,6 +159,7 @@ func _testar_a_cena() -> void:
 	var comemorou := false
 	var zoom_maximo := 0.0
 	var susto := false
+	var susto_sumiu_na_fala := false
 	t = 0.0
 	while t < 40.0 and not (player.pode_se_mover and not player.animacao_controlada_externamente):
 		await get_tree().process_frame
@@ -166,7 +167,10 @@ func _testar_a_cena() -> void:
 		comemorou = comemorou or (coracao != null and coracao.visible)
 		zoom_maximo = maxf(zoom_maximo, camera.zoom.x)
 		susto = susto or player.get_node_or_null("SustoDoLancamento") != null
+		if susto and player.get_node_or_null("SustoDoLancamento") == null and _na_fala("PRA LUA"):
+			susto_sumiu_na_fala = true
 	_checar(susto, "   no \"EU?! PRA LUA?!\" ela solta o balão \"?!\"")
+	_checar(susto and not susto_sumiu_na_fala, "   e o balão fica em cima dela até ela mudar de fala")
 	_checar(zoom_maximo > LANCAMENTO.ZOOM_DO_SUSPENSE - 0.05,
 		"   no suspense a câmera chega nos dois (zoom até %.2f)" % zoom_maximo)
 	_checar(comemorou, "   e ela comemora (o coração aparece)")
@@ -257,6 +261,15 @@ func _conferir_a_antena(telhado: Node) -> void:
 
 func _cena() -> Node:
 	return get_tree().get_first_node_in_group(LANCAMENTO.GRUPO)
+
+
+## A fala na tela agora contém "trecho".
+func _na_fala(trecho: String) -> bool:
+	var i := Dialogic.current_event_idx
+	if Dialogic.current_timeline == null or i < 0 or i >= Dialogic.current_timeline_events.size():
+		return false
+	var evento = Dialogic.current_timeline_events[i]
+	return evento is DialogicTextEvent and evento.text.contains(trecho)
 
 
 func _timeline_tem(nome: String) -> bool:

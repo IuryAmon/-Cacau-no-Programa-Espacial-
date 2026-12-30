@@ -20,11 +20,16 @@ extends Area2D
 # Onde os dois param no painel sai do receptor (parada_cacau e
 # parada_cientista, no Inspector). A ronda do Dr. Chico depois da conversa é
 # em volta da posição do nó Cientista na cena: arraste o nó para mudá-la.
+#
+# Do começo ao fim o HUD fica fora e as faixas pretas de cinema
+# (scripts/ui/faixas_de_cinema.gd) ficam na tela; quando a conversa acaba, as
+# faixas saem e só então o HUD e o controle voltam.
 
 signal terminou
 
 const TIMELINE_FINAL = "cientista_final_fase"
 const DIALOG_BOX_SCENE = preload("res://scenes/dialog_box.tscn")
+const FaixasDeCinema := preload("res://scripts/ui/faixas_de_cinema.gd")
 
 # Velocidade (px/s) em que a animação de andar bate certo com o chão no
 # speed_scale 1.0. Mexer em `velocidade` acelera a animação junto, então os
@@ -70,6 +75,10 @@ var ja_aconteceu : bool = false
 var player_ref : Node = null
 var cientista_ator : Node2D = null
 var caixa_grito : Node2D = null
+## A cortina transparente que tirou o HUD de cena, e as faixas de cinema.
+var _cortina : FadeTela = null
+var _faixas : FaixasDeCinema = null
+var _hud_escondido : bool = false
 
 
 func _ready() -> void:
@@ -97,6 +106,7 @@ func _on_body_entered(body: Node) -> void:
 
 
 func _iniciar_cutscene() -> void:
+	_entrar_no_cinema()
 	# Trava o player e deixa ele parado na animação idle
 	player_ref.pode_se_mover = false
 	player_ref.velocity = Vector2.ZERO
@@ -144,6 +154,7 @@ func _prosseguir_apos_grito() -> void:
 	cientista_ator = get_node_or_null(cientista) as Node2D
 	if cientista_ator == null:
 		push_error("CutsceneFinalFase: aponte o export 'cientista' para o Dr. Chico da cena.")
+		_sair_do_cinema()
 		player_ref.pode_se_mover = true
 		return
 	cientista_ator.entrar_em_cena()
@@ -314,6 +325,39 @@ func _restaurar_retratos() -> void:
 
 func _exit_tree() -> void:
 	_restaurar_retratos()
+	# A cena saiu no meio (o menu de pausa): os HUDs autoload, que vivem fora
+	# da cena, não podem ficar escondidos para sempre.
+	if _hud_escondido:
+		_hud_escondido = false
+		for nome in FadeTela.HUDS_AUTOLOAD:
+			var hud := get_tree().root.get_node_or_null(nome)
+			if hud is CanvasLayer:
+				hud.visible = true
+
+
+## Começo da cutscene: o HUD sai e as faixas de cinema entram.
+func _entrar_no_cinema() -> void:
+	var cena := get_tree().current_scene
+	# Sem apagar a tela: a cortina está aqui só para tirar o HUD de cena.
+	_cortina = FadeTela.criar(cena)
+	_cortina.esconder_huds(cena)
+	_hud_escondido = true
+	# Depois do esconder_huds: ele apagaria as faixas também.
+	_faixas = FaixasDeCinema.new()
+	cena.add_child(_faixas)
+	_faixas.entrar()
+
+
+## Fim da cutscene: as faixas saem e, com elas fora, o HUD volta.
+func _sair_do_cinema() -> void:
+	if is_instance_valid(_faixas):
+		await _faixas.sair()
+	_faixas = null
+	_hud_escondido = false
+	if is_instance_valid(_cortina):
+		_cortina.restaurar_huds()
+		_cortina.queue_free()
+	_cortina = null
 
 
 func _esmaecer_retratos(alfa: float) -> void:
@@ -374,7 +418,11 @@ func _on_dialogo_terminou() -> void:
 
 	if cientista_ator and cientista_ator.has_method("assumir_o_posto"):
 		cientista_ator.assumir_o_posto()
-	if player_ref:
+
+	# As faixas saem (com a câmera voltando); com elas fora, o HUD e o
+	# controle voltam juntos.
+	await _sair_do_cinema()
+	if is_instance_valid(player_ref):
 		player_ref.pode_se_mover = true
 
 	terminou.emit()

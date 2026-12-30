@@ -183,7 +183,7 @@ func _testar_oficina() -> void:
 	_checar(_hud().tem("porta_elevador"), "derreteu a de cima: voltar e derreter a do elevador")
 	_marcar(R.PORTA_METAL_ELEVADOR)
 	await _segundos(1.5)
-	_checar(_hud().tem("patio") and _linha("patio").texto == "Suba até o pátio", "depois: 'Suba até o pátio'")
+	_checar(_hud().tem("patio") and _linha("patio").texto == "Suba até a área de pirólise", "depois: 'Suba até a área de pirólise'")
 
 	await _abrir(FASE1_2)
 	await _segundos(2.5)

@@ -1,6 +1,6 @@
 join cientista (cientista_serio) right
 cientista: Ih. A nave virou poeira lunar.
 cientista (cientista_feliz): Relaxa, é exatamente pra isso que existe simulador. Errar aqui é de graça.
-cientista (cientista_serio): Conselho de quem já quebrou muito vidro em laboratório\: não fica parada no meio da tela, e lê a fórmula antes de atirar.
-cientista: Azul (OH-) pra bolha ácida. Verde (H+) pra bolha básica. Nunca o contrário.
-cientista (cientista_mto_feliz): Reiniciando a simulação. Vai de novo!
+cientista (cientista_serio): Um conselho de quem já quebrou muito vidro em laboratório. Os respingos só machucam a cabine, aquele pontinho branco no meio da nave. É ele que precisa desviar.
+cientista: E olha a cor antes de atirar. Azul pros H vermelhos, vermelho pros OH azuis.
+cientista (cientista_mto_feliz): Vou recomeçar do último setor que você alcançou. Vai de novo!

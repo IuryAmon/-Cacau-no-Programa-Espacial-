@@ -167,7 +167,7 @@ theme_override_colors/default_color = Color(1, 0.85, 0, 1)
 theme_override_fonts/normal_font = ExtResource("7_fonte")
 theme_override_font_sizes/normal_font_size = 20
 bbcode_enabled = true
-text = "C = ?   H = ?   O = ?"
+text = "C = ?   O = ?   H = ?"
 fit_content = true
 scroll_active = false
 autowrap_mode = 0
@@ -196,7 +196,7 @@ theme_override_colors/default_color = Color(1, 0.85, 0, 1)
 theme_override_fonts/normal_font = ExtResource("7_fonte")
 theme_override_font_sizes/normal_font_size = 20
 bbcode_enabled = true
-text = "C = ?   H = ?   O = ?"
+text = "C = ?   O = ?   H = ?"
 fit_content = true
 scroll_active = false
 autowrap_mode = 0

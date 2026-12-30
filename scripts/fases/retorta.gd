@@ -129,6 +129,7 @@ const TREMOR_DA_PORTA := 2.0
 ## Arte e ficha do item que vai para a mochila (canto superior direito) ao
 ## retirar o carvão — mesma ficha de coleta dos cilindros de H₂/O₂.
 const TEXTURA_CARVAO := preload("res://assets/itens/Carvão.png")
+const FaixasDeCinema := preload("res://scripts/ui/faixas_de_cinema.gd")
 const ID_CARVAO := AmostraChonps.ID_CARVAO
 const NOME_CARVAO := "Carvão Vegetal"
 ## Carvão vegetal NÃO é carbono puro (puro mesmo, só diamante e grafite — o
@@ -505,9 +506,10 @@ func _area_da_cena() -> Rect2:
 ## A pirólise deu certo e a fornalha continua pegando fogo: o tempo avança. O
 ## céu vai do crepúsculo à noite, as estrelas acendem e a lua sobe de trás da
 ## serra (Atmosfera.anoitecer); a Cacau fica parada e o HUD sai de cena
-## enquanto isso. Daí em diante é noite pelo resto da partida. Devolve se a
-## noite caiu agora — numa fase sem Atmosfera, ou onde já é noite, não
-## acontece nada.
+## enquanto isso. É uma cutscene: as faixas pretas de cinema entram com a
+## noite e saem na brasa, antes de o HUD e o controle voltarem. Daí em diante
+## é noite pelo resto da partida. Devolve se a noite caiu agora — numa fase sem
+## Atmosfera, ou onde já é noite, não acontece nada.
 func _cair_a_noite() -> bool:
 	var atmosfera := Atmosfera.da_cena(self)
 	if atmosfera == null or not atmosfera.pode_anoitecer():
@@ -519,8 +521,14 @@ func _cair_a_noite() -> bool:
 	# Sem apagar a tela: a cortina está aqui só para tirar o HUD de cena.
 	var cortina := FadeTela.criar(cena)
 	cortina.esconder_huds(cena)
+	# Depois do esconder_huds: ele apagaria as faixas também.
+	var faixas := FaixasDeCinema.new()
+	cena.add_child(faixas)
+	faixas.entrar()
 
 	await atmosfera.anoitecer()
+	# A brasa: as faixas vão saindo enquanto ela termina de apagar.
+	faixas.sair(BRASA_APOS_A_NOITE)
 	await get_tree().create_timer(BRASA_APOS_A_NOITE).timeout
 
 	cortina.restaurar_huds()

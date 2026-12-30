@@ -1,5 +1,5 @@
-join cacau (cacau_feliz) left
-join cientista (cientista_feliz) right
+join cacau (cacau_feliz) pos=x0.8 [mirrored="true"]
+join cientista (cientista_feliz) pos=x0.2 [mirrored="true"]
 cacau: [speed=1.6]Que lindo...
 cientista (cientista_mto_feliz): É um satélite brasileiro indo pra órbita.
 cientista (cientista_serio): A próxima missão vai ser bem maior. Por isso o treino é puxado.

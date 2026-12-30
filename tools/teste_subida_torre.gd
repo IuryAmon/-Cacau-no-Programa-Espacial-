@@ -266,7 +266,8 @@ func _ate_pousar() -> void:
 func _tirar_armadilhas(torre: Node) -> void:
 	for no in torre.find_children("*", "", true, false):
 		if no is EspinhosLaser or no is TorretaLaser or no is Morcego or no is Chama \
-				or no is LaserContinuo or no is CorrenteVapor:
+				or no is LaserContinuo or no is CorrenteVapor \
+				or no.name.begins_with("CanhaoLaser"):
 			no.queue_free()
 
 

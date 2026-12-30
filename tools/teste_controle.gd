@@ -230,7 +230,7 @@ func _testar_macarico() -> void:
 	await _esperar(0.4)
 
 	_checar(CursorVirtual.ativo() and CursorVirtual._com_cursor, "o cursor aparece no puzzle")
-	_checar(CursorVirtual._alvos.size() == 9, "alvos: as 8 setas da etapa 1 e o botão (%d)" % CursorVirtual._alvos.size())
+	_checar(CursorVirtual._alvos.size() == 10, "alvos: as 8 setas da etapa 1, o botão e o rosto do cientista (%d)" % CursorVirtual._alvos.size())
 	_checar(BotoesControle.tem_icone(puzzle.get_node("RootControl/Instrucoes").text),
 		"o '{fechar} para fechar' do canto virou botão")
 
@@ -343,7 +343,7 @@ func _testar_carbono() -> void:
 	puzzle.abrir_puzzle()
 	await _esperar(0.4)
 	_checar(CursorVirtual.ativo(), "cursor ligado no puzzle do carbono")
-	_checar(CursorVirtual._alvos.size() == 8, "alvos: as duas setas de cada seletor")
+	_checar(CursorVirtual._alvos.size() == 9, "alvos: as duas setas de cada seletor e o rosto do cientista")
 
 	await _clicar_em(puzzle.seletores["protons"].retangulo_do_botao(1).get_center())
 	_checar(puzzle.quantas("protons") == 1, "✕ na seta de cima dos prótons põe um próton no núcleo")

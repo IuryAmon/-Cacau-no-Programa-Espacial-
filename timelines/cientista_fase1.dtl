@@ -17,7 +17,7 @@ cientista (cientista_feliz): Ah, você é a candidata?
 	cientista (cientista_serio): Temos um problema sério.
 	cientista: Esse sistema de segurança foi todo projetado pelo Dr. Chico. Ele é... peculiar. Obcecado com química e combustão.
 	cientista: Pra desativar, o sistema pede que a gente faça uma reação. A reação de combustão do gás hidrogênio.
-	cientista: Precisa de duas amostras\: H[font_size=14]2[/font_size] e O[font_size=14]2[/font_size]. O hidrogênio tá lá em cima do laboratório.
+	cientista: Precisa de duas amostras, H[font_size=14]2[/font_size] e O[font_size=14]2[/font_size]. O hidrogênio tá lá em cima do laboratório.
 	cientista: Ah, e aquelas escadas pregadas na arvore que você passou? É uma espécie de mirante. Também foi o Dr. Chico que construiu pra assistir ao lançamento. O O[font_size=14]2[/font_size] tá lá em cima dele.
 	cientista: Vou acionar o elevador pra você subir ao telhado. Vai lá, corre![signal=missao_aceita]
 - Não.

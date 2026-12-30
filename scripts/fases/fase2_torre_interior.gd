@@ -9,6 +9,11 @@ extends FaseBase
 #   Andar0_Terreo      a porta da rua e o PRIMEIRO DEGRAU, alto demais para o
 #                      pulo duplo: só sobe quem tem a mochila de N₂ (pulo +
 #                      jato). Sem ela, a Cacau comenta (AvisoDegrauAlto).
+#                      Acima do degrau, O VÃO: de y = 192 até y = -2880
+#                      (3072 px, 96 fileiras de 32 px) só tem parede, fundo e
+#                      janelas, para montar a fase. Tudo dali para cima subiu
+#                      3072 px quando ele foi aberto (16 voltas do tijolo de
+#                      6 fileiras: a parede emenda sem costura).
 #   Andar1_Espinhos    o piso inteiro de laser, vigas em escada por cima.
 #   Andar2_Serras      a chaminé de serras e a CaixaDasSerras: o bumerangue na
 #                      caixa recolhe as serras dela (as do piso continuam).

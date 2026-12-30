@@ -1,0 +1,135 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/puzzle_interruptor.gd" id="1_puzzle"]
+[ext_resource type="Resource" path="res://assets/fase nitrogenio/interruptor/substancias_simples.tres" id="2_pergunta"]
+[ext_resource type="AudioStream" uid="uid://c86fbcl03hwvb" path="res://sounds/Blip2.wav" id="3_blip"]
+[ext_resource type="AudioStream" uid="uid://d184o4jmhqq0t" path="res://sounds/PuzzleConcluido2.mp3" id="4_sucesso"]
+[ext_resource type="Texture2D" path="res://assets/fase nitrogenio/interruptor/caixa.png" id="5_caixa"]
+[ext_resource type="Texture2D" path="res://assets/fase nitrogenio/interruptor/pulso.png" id="6_pulso"]
+[ext_resource type="PackedScene" path="res://scenes/ui/fileira_do_interruptor.tscn" id="7_fileira"]
+[ext_resource type="FontFile" uid="uid://ddvvjc61ngamd" path="res://assets/fonts/ari-w9500-display.ttf" id="8_fonte"]
+
+[node name="PuzzleInterruptor" type="CanvasLayer"]
+process_mode = 3
+layer = 98
+script = ExtResource("1_puzzle")
+pergunta = ExtResource("2_pergunta")
+
+[node name="SomDaLuz" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_blip")
+volume_db = -2.0
+
+[node name="SomDeSucesso" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_sucesso")
+volume_db = 2.0
+
+[node name="RootControl" type="Control" parent="."]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Fundo" type="ColorRect" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.6)
+
+[node name="Painel" type="Control" parent="RootControl"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -204.0
+offset_top = -315.0
+offset_right = 204.0
+offset_bottom = 315.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="Caixa" type="Sprite2D" parent="RootControl/Painel"]
+scale = Vector2(3, 3)
+texture = ExtResource("5_caixa")
+centered = false
+
+[node name="Pulso" type="Sprite2D" parent="RootControl/Painel"]
+visible = false
+position = Vector2(-36, -36)
+scale = Vector2(3, 3)
+texture = ExtResource("6_pulso")
+centered = false
+hframes = 3
+
+[node name="Titulo" type="RichTextLabel" parent="RootControl/Painel"]
+layout_mode = 0
+offset_left = 57.0
+offset_top = 23.0
+offset_right = 351.0
+offset_bottom = 95.0
+mouse_filter = 2
+theme_override_colors/default_color = Color(0.749, 0.89, 0.941, 1)
+theme_override_constants/line_separation = 4
+theme_override_fonts/normal_font = ExtResource("8_fonte")
+theme_override_font_sizes/normal_font_size = 22
+text = "Acenda apenas as
+substâncias simples"
+scroll_active = false
+autowrap_mode = 0
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Fileiras" type="Control" parent="RootControl/Painel"]
+z_index = 2
+anchors_preset = 0
+offset_left = 30.0
+offset_top = 120.0
+offset_right = 372.0
+offset_bottom = 552.0
+mouse_filter = 2
+
+[node name="Fileira1" parent="RootControl/Painel/Fileiras" instance=ExtResource("7_fileira")]
+layout_mode = 0
+offset_right = 342.0
+offset_bottom = 90.0
+
+[node name="Fileira2" parent="RootControl/Painel/Fileiras" instance=ExtResource("7_fileira")]
+layout_mode = 0
+offset_top = 114.0
+offset_right = 342.0
+offset_bottom = 204.0
+
+[node name="Fileira3" parent="RootControl/Painel/Fileiras" instance=ExtResource("7_fileira")]
+layout_mode = 0
+offset_top = 228.0
+offset_right = 342.0
+offset_bottom = 318.0
+
+[node name="Fileira4" parent="RootControl/Painel/Fileiras" instance=ExtResource("7_fileira")]
+layout_mode = 0
+offset_top = 342.0
+offset_right = 342.0
+offset_bottom = 432.0
+
+[node name="Instrucoes" type="Label" parent="RootControl"]
+layout_mode = 0
+offset_left = 738.0
+offset_top = 778.0
+offset_right = 862.0
+offset_bottom = 810.0
+theme_override_colors/font_color = Color(0.65, 0.65, 0.8, 1)
+theme_override_fonts/font = ExtResource("8_fonte")
+theme_override_font_sizes/font_size = 11
+text = "{fechar}
+para fechar"
+horizontal_alignment = 1

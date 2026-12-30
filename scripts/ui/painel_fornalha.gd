@@ -21,16 +21,16 @@ extends CanvasLayer
 #
 # FECHAR A ENTRADA DE AR NÃO É DAQUI. A porta do forno é um objeto do cenário,
 # encostada ao lado dele, e a Cacau a fecha DEPOIS que esta tela some (ver
-# retorta.gd, passo 5, e porta_da_fornalha.gd). Enquanto isso o ar continua
-# entrando — é o que as moléculas de O₂ passando pela grade mostram, do começo
-# ao fim da tela.
+# retorta.gd, passo 5, e porta_da_fornalha.gd).
 #
 # Líquido no topo do tubo por TEMPO_ATE_QUEIMAR (aqueceu demais): a carga
 # queimou e virou cinza. O líquido fica cinza e a tela fecha com sucesso =
 # false. ESC/△ desiste a qualquer momento (cancelado = true).
 #
-# TEXTO, SÓ O TÍTULO E OS CONTROLES. O resto se lê no desenho: o líquido, a
-# região e as moléculas de O₂ entrando pela grade.
+# SÓ O TERMÔMETRO, NO MEIO DO QUADRO. Texto, só o título e os controles; o
+# resto se lê no desenho: o líquido e a região. (Até 2026-11-19 havia, ao lado,
+# uma grade com moléculas de O₂ entrando; o usuário pediu para tirar e deixar
+# só o termômetro.)
 #
 # A ARTE: o quadro e o termômetro são pixel art ampliada ESCALA vezes (inteira,
 # para o pixel não entortar). A folha do termômetro tem dois sprites lado a
@@ -38,8 +38,8 @@ extends CanvasLayer
 # desenhado entre os dois, por isso as marcações ficam por cima dele. O formato
 # do líquido sai do próprio sprite (o vidro encolhido RECUO_VIDRO px), e os
 # traços da escala saem da folha de marcações: se o termômetro for redesenhado,
-# só as LINHA_* precisam de ajuste. A região, a barra, a grade e as moléculas
-# são desenhadas aqui, em pixels do quadro, com a paleta dele.
+# só as LINHA_* precisam de ajuste. A região e a barra são desenhadas aqui, em
+# pixels do quadro, com a paleta dele.
 #
 # O mundo NÃO pausa: a fornalha continua queimando atrás, e o quadro abre ao
 # lado dela, no lado da tela com mais espaço, sem tapar a Cacau nem o fogo. O
@@ -62,7 +62,10 @@ const CONTROLES_AQUECER := "{interact} Aquecer      {fechar} Sair"
 # ── Layout (px do QUADRO, antes da escala) ──
 const ESCALA := 3
 const TAMANHO_TERMOMETRO := Vector2i(30, 131)
-const POS_TERMOMETRO := Vector2i(14, 34)
+## No meio do quadro (93 px de largura para os 30 do termômetro, que é
+## simétrico: o pixel que sobra fica à esquerda — não dá para dividir meio
+## pixel).
+const POS_TERMOMETRO := Vector2i(32, 34)
 ## Linha do sprite do termômetro onde fica o topo do líquido em 0 e em 1. O 0 é
 ## o traço de baixo da escala; o 1 enche o tubo.
 const LINHA_VAZIO := 101
@@ -82,16 +85,6 @@ const X_DA_BARRA := 23
 const LARGURA_DA_BARRA := 3
 ## Quanto o vidro tem de espessura: o líquido é o vidro encolhido disto.
 const RECUO_VIDRO := 2
-
-const GRADE := Rect2i(54, 136, 24, 24)
-const BARRAS_DA_GRADE := 3
-## As moléculas de O₂ (centro, px do quadro) nascem escondidas à direita do
-## buraco da grade — só aparecem dali para a esquerda, como se o ar entrasse
-## por ela — e somem perto do termômetro.
-const O2_X_NASCE := 83.0
-const O2_X_SOME := 45.0
-const O2_FAIXA_Y := Vector2(143.0, 152.0)
-const O2_METADE := Vector2(6.0, 5.0)
 
 const Y_TITULO := 9
 const Y_CONTROLES := 167
@@ -125,16 +118,8 @@ const ESPERA_NO_PONTO := 0.9
 const LIMITE_DE_QUEIMA := 0.95
 const TEMPO_ATE_QUEIMAR := 1.2
 
-## Uma molécula de O₂ a cada tanto (s) entrando pela grade, e a velocidade
-## delas (px do quadro por segundo, sorteada entre os dois).
-const INTERVALO_O2 := 0.7
-const VELOCIDADE_O2 := Vector2(16.0, 22.0)
-
-# ── Paleta (a do quadro, mais o líquido, a região e o O₂ da folha de moléculas) ──
+# ── Paleta (a do quadro, mais o líquido e a região) ──
 const COR_CONTORNO := Color8(0x1c, 0x1b, 0x21)
-const COR_METAL := Color8(0x57, 0x55, 0x5e)
-const COR_METAL_ESCURO := Color8(0x49, 0x41, 0x48)
-const COR_BURACO := Color8(0x12, 0x10, 0x16)
 const LIQUIDO := [Color8(0xd2, 0x3c, 0x2c), Color8(0xff, 0x8a, 0x66), Color8(0x8a, 0x1f, 0x26)]
 const LIQUIDO_QUENTE := [Color8(0xff, 0x5a, 0x2a), Color8(0xff, 0xd4, 0x9a), Color8(0xc2, 0x30, 0x2a)]
 const LIQUIDO_CINZA := [Color8(0x6e, 0x68, 0x72), Color8(0x9a, 0x95, 0xa0), Color8(0x4a, 0x45, 0x50)]
@@ -144,10 +129,6 @@ const COR_REGIAO := Color8(0xf2, 0xc1, 0x4e)
 const COR_REGIAO_APAGADA := Color8(0x9a, 0x74, 0x2c)
 const COR_REGIAO_NO_TUBO := Color8(0x4e, 0x3f, 0x25)
 const COR_REGIAO_VAZIA := Color8(0x2b, 0x24, 0x22)
-const O2_CORPO := Color8(0x4b, 0x32, 0xe6)
-const O2_BRILHO := Color8(0x81, 0x9f, 0xff)
-const O2_SOMBRA := Color8(0x24, 0x00, 0xb9)
-const O2_CONTORNO := Color8(0x16, 0x00, 0x57)
 const COR_TITULO := Color(0.92, 0.94, 0.98)
 const COR_CONTROLES := Color(0.72, 0.74, 0.8)
 
@@ -170,8 +151,6 @@ var _clarao_regiao: float = 0.0
 var _relogio: float = 0.0
 var _tremor: float = 0.0
 var _deslocamento_tremor := Vector2i.ZERO
-var _moleculas: Array[Dictionary] = []
-var _proxima_molecula: float = 0.0
 var _encerrando: bool = false
 ## 0 -> 1 na entrada do quadro (e de volta na saída).
 var _entrada: float = 0.0
@@ -188,7 +167,6 @@ static var _linha_do_bulbo: int = 0
 # Os traços da escala, um por linha: [linha, x0, largura]. Saem da folha de
 # marcações; os que caem dentro da região são repintados na cor dela.
 static var _tracos: Array = []
-static var _textura_o2: Texture2D = null
 
 
 static func abrir(dono: Node, foco_no_mundo: Rect2 = Rect2()) -> PainelFornalha:
@@ -269,7 +247,6 @@ func _process(delta: float) -> void:
 		# A tela se despede com o líquido assentando no meio da região.
 		_temperatura = lerpf(_temperatura, _temperatura_da_regiao(), 1.0 - exp(-ACOMODACAO * delta))
 
-	_atualizar_moleculas(delta)
 	if _tremor > 0.0 and int(_relogio * 30.0) != int((_relogio - delta) * 30.0):
 		_deslocamento_tremor = Vector2i(randi_range(-1, 1), randi_range(-1, 1))
 	elif _tremor <= 0.0:
@@ -485,36 +462,6 @@ func _posicionar() -> void:
 
 
 # ─────────────────────────────────────────────────────────────
-# MOLÉCULAS DE O₂
-# ─────────────────────────────────────────────────────────────
-
-## O ar entra o tempo todo: a boca do forno está aberta, e quem a fecha é a
-## porta, lá fora, depois desta tela. Só a carga queimada (cinzas) corta o fio.
-func _atualizar_moleculas(delta: float) -> void:
-	_proxima_molecula -= delta
-	if _etapa != Etapa.CINZAS and _proxima_molecula <= 0.0:
-		_proxima_molecula = INTERVALO_O2
-		_moleculas.append({
-			"x": O2_X_NASCE,
-			"y": randf_range(O2_FAIXA_Y.x, O2_FAIXA_Y.y),
-			"v": randf_range(VELOCIDADE_O2.x, VELOCIDADE_O2.y),
-			"fase": randf() * TAU,
-		})
-
-	var seguem: Array[Dictionary] = []
-	for m in _moleculas:
-		m["x"] -= m["v"] * delta
-		if m["x"] > O2_X_SOME:
-			seguem.append(m)
-	_moleculas = seguem
-
-
-## Borda direita do buraco da grade: é daí para a esquerda que o ar aparece.
-func _x_do_buraco_direita() -> int:
-	return GRADE.end.x - 2
-
-
-# ─────────────────────────────────────────────────────────────
 # DESENHO (px do quadro; o _arte amplia)
 # ─────────────────────────────────────────────────────────────
 
@@ -535,8 +482,6 @@ func _desenhar() -> void:
 	a.draw_texture_rect_region(TERMOMETRO, Rect2(pos, tamanho),
 		Rect2(Vector2(TAMANHO_TERMOMETRO.x, 0), tamanho))
 	_desenhar_regiao(a, pos)
-
-	_desenhar_grade(a)
 
 
 func _desenhar_liquido(a: Control, pos: Vector2) -> void:
@@ -625,41 +570,8 @@ func _desenhar_regiao(a: Control, pos: Vector2) -> void:
 		a.draw_rect(Rect2(barra.position.x, barra.end.y - cheias, barra.size.x, cheias), cor)
 
 
-## A entrada de ar: moldura, buraco escuro, as moléculas passando e as barras
-## da grade por cima delas (é isso que as faz "atravessar" a grade). Barras em
-## pé, e não aletas deitadas: a molécula anda de lado e continua inteira à
-## vista entre uma barra e outra.
-func _desenhar_grade(a: Control) -> void:
-	var g := Rect2(GRADE)
-	a.draw_rect(g, COR_CONTORNO)
-	a.draw_rect(Rect2(g.position + Vector2(1, 1), g.size - Vector2(2, 2)), COR_METAL_ESCURO)
-	a.draw_rect(Rect2(g.position + Vector2(1, 1), Vector2(g.size.x - 2, 1)), COR_METAL)
-	a.draw_rect(Rect2(g.position + Vector2(1, 1), Vector2(1, g.size.y - 2)), COR_METAL)
-	var buraco := Rect2(g.position + Vector2(2, 2), g.size - Vector2(4, 4))
-	a.draw_rect(buraco, COR_BURACO)
-
-	# Cada molécula só aparece da borda direita do buraco para a esquerda: o
-	# pedaço que ainda está "lá fora" é cortado.
-	var entrada := float(_x_do_buraco_direita())
-	var tamanho_o2 := _textura_o2.get_size()
-	for m in _moleculas:
-		var y: float = m["y"] + sin(_relogio * 3.0 + m["fase"]) * 0.7
-		var canto := (Vector2(m["x"], y) - O2_METADE).round()
-		var largura := clampf(entrada - canto.x, 0.0, tamanho_o2.x)
-		if largura <= 0.0:
-			continue
-		var alfa := clampf((m["x"] - O2_X_SOME) / 6.0, 0.0, 1.0)
-		a.draw_texture_rect_region(_textura_o2, Rect2(canto, Vector2(largura, tamanho_o2.y)),
-			Rect2(Vector2.ZERO, Vector2(largura, tamanho_o2.y)), Color(1, 1, 1, alfa))
-
-	for i in BARRAS_DA_GRADE:
-		var x := buraco.position.x + roundf(buraco.size.x * (i + 1) / (BARRAS_DA_GRADE + 1)) - 1.0
-		a.draw_rect(Rect2(x, buraco.position.y, 1, buraco.size.y), COR_METAL)
-		a.draw_rect(Rect2(x + 1.0, buraco.position.y, 1, buraco.size.y), COR_CONTORNO)
-
-
 # ─────────────────────────────────────────────────────────────
-# DESENHOS FEITOS UMA VEZ (líquido, traços da escala e molécula)
+# DESENHOS FEITOS UMA VEZ (líquido e traços da escala)
 # ─────────────────────────────────────────────────────────────
 
 static func _preparar_desenhos() -> void:
@@ -667,8 +579,6 @@ static func _preparar_desenhos() -> void:
 		_montar_liquido()
 	if _tracos.is_empty():
 		_montar_tracos()
-	if _textura_o2 == null:
-		_textura_o2 = _montar_o2()
 
 
 ## Os traços da escala, lidos da folha de marcações (o segundo sprite da
@@ -783,36 +693,3 @@ static func _tom_do_liquido(x: int, y: int, x0: int, x1: int, centro: Vector2, r
 	if n.length() > 0.72 and n.dot(Vector2(0.7071, 0.7071)) > 0.35:
 		return Tom.SOMBRA
 	return Tom.CORPO
-
-
-## A molécula de O₂ em pixel art: duas esferas azuis (as cores do oxigênio na
-## folha de moléculas), a de trás mais baixa, com contorno escuro.
-static func _montar_o2() -> Texture2D:
-	var imagem := Image.create(13, 11, false, Image.FORMAT_RGBA8)
-	var raio := 3.4
-	for centro in [Vector2(4.5, 6.5), Vector2(8.5, 4.5)]:
-		for y in imagem.get_height():
-			for x in imagem.get_width():
-				var n: Vector2 = (Vector2(x + 0.5, y + 0.5) - centro) / raio
-				if n.length() > 1.0:
-					continue
-				var cor := O2_CORPO
-				if n.distance_to(Vector2(-0.35, -0.4)) < 0.34:
-					cor = O2_BRILHO
-				elif n.dot(Vector2(0.6, 0.8)) > 0.4:
-					cor = O2_SOMBRA
-				imagem.set_pixel(x, y, cor)
-	var contorno: Array[Vector2i] = []
-	for y in imagem.get_height():
-		for x in imagem.get_width():
-			if imagem.get_pixel(x, y).a > 0.0:
-				continue
-			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-				var v: Vector2i = Vector2i(x, y) + d
-				if v.x >= 0 and v.y >= 0 and v.x < imagem.get_width() and v.y < imagem.get_height() \
-						and imagem.get_pixelv(v).a > 0.0 and imagem.get_pixelv(v) != O2_CONTORNO:
-					contorno.append(Vector2i(x, y))
-					break
-	for p in contorno:
-		imagem.set_pixelv(p, O2_CONTORNO)
-	return ImageTexture.create_from_image(imagem)

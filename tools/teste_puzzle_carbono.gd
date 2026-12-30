@@ -140,6 +140,9 @@ func _testar_tela() -> void:
 	puzzle.abrir_puzzle()
 	await _esperar(0.4)
 	var areas: Array[Rect2] = puzzle.alvos_do_cursor()
+	# O rosto do cientista, no canto, fica fora da tela do computador (ver
+	# teste_cientista_nos_puzzles_fase1): aqui contam só as setas.
+	areas.erase(puzzle.botao_do_cientista.retangulo())
 	var sobrepostas := 0
 	for i in areas.size():
 		if not vidro.encloses(areas[i]):
@@ -314,13 +317,14 @@ func _testar_controle() -> void:
 	await _esperar(0.4)
 	_checar(puzzle.is_in_group(CursorVirtual.GRUPO), "a tela tem o cursor do controle")
 	var alvos: Array[Rect2] = puzzle.alvos_do_cursor()
-	_checar(alvos.size() == 8 and alvos[0] == puzzle.seletores["protons"].retangulo_do_botao(1) \
-		and alvos[1] == puzzle.seletores["protons"].retangulo_do_botao(-1),
-		"os alvos do cursor são as duas setas de cada seletor")
+	_checar(alvos.size() == 9 and alvos[0] == puzzle.seletores["protons"].retangulo_do_botao(1) \
+		and alvos[1] == puzzle.seletores["protons"].retangulo_do_botao(-1) \
+		and alvos[8] == puzzle.botao_do_cientista.retangulo(),
+		"os alvos do cursor são as duas setas de cada seletor e o rosto do cientista")
 	_checar(puzzle.dicas_do_controle().map(func(d): return d[1]) \
 		== ["MOVER", "ESCOLHER", "APERTAR", "SAIR"], "a barra diz APERTAR")
 	puzzle.alterar("protons", 1)
-	_checar(puzzle.alvos_do_cursor().size() == 8, "e as partículas do átomo não viram alvo")
+	_checar(puzzle.alvos_do_cursor().size() == 9, "e as partículas do átomo não viram alvo")
 	puzzle.fechar_puzzle(false)
 	puzzle.queue_free()
 	await get_tree().process_frame

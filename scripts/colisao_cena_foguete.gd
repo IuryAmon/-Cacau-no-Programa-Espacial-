@@ -16,6 +16,9 @@ extends Area2D
 #                    o controle volta
 #
 # A Cacau fica parada do começo ao fim, e o HUD some junto: é para olhar.
+# É uma cutscene: do balão de exclamação até o controle voltar, o HUD fica fora
+# e as faixas pretas de cinema (scripts/ui/faixas_de_cinema.gd) ficam na tela.
+# No fim, as faixas saem e só então o HUD e o controle voltam.
 #
 # NÃO fica de noite aqui: a fase só escurece de leve e continua no crepúsculo
 # (EstadoMundo.sol_se_pos — é assim que o world1 abre quando ela volta, e a
@@ -60,11 +63,16 @@ extends Area2D
 const TIMELINE_ANOITECENDO := "cacau_anoitecendo"
 ## Volume de "sem som" para os fades.
 const MUDO_DB := -60.0
+const FaixasDeCinema := preload("res://scripts/ui/faixas_de_cinema.gd")
 
 var _disparado: bool = false
 var _susto: AudioStreamPlayer
 var _musica: AudioStreamPlayer
 var _cena_acabou: bool = false
+## A cortina transparente que tirou o HUD de cena, e as faixas de cinema.
+var _cortina: FadeTela
+var _faixas: FaixasDeCinema
+var _hud_escondido: bool = false
 
 func _ready() -> void:
 	# Ela já viu o foguete (nesta volta ao world1 ou antes de morrer): a cena
@@ -85,6 +93,7 @@ func _on_body_entered(body: Node2D) -> void:
 	if som_do_susto:
 		_susto = _novo_tocador(som_do_susto, volume_do_susto_db)
 
+	_entrar_no_cinema()
 	body.avistou_o_foguete.connect(_trocar_a_musica, CONNECT_ONE_SHOT)
 	var atmosfera := Atmosfera.da_cena(self)
 	if atmosfera != null and atmosfera.pode_por_o_sol():
@@ -93,7 +102,7 @@ func _on_body_entered(body: Node2D) -> void:
 		body.fala_do_foguete_terminou.connect(_por_o_sol.bind(body, atmosfera), CONNECT_ONE_SHOT)
 	else:
 		body.fala_do_foguete_terminou.connect(_registrar, CONNECT_ONE_SHOT)
-		body.cena_do_foguete_terminou.connect(_voltar_a_musica, CONNECT_ONE_SHOT)
+		body.cena_do_foguete_terminou.connect(_fim_sem_por_do_sol, CONNECT_ONE_SHOT)
 	body.reagir_ao_avistar_foguete($CollisionShape2D)
 
 
@@ -104,13 +113,8 @@ func _registrar() -> void:
 ## O pôr do sol, da descida ao controle de volta.
 func _por_o_sol(player: Node2D, atmosfera: Atmosfera) -> void:
 	_registrar()
-	var cena := get_tree().current_scene
-	# Sem apagar a tela: a cortina está aqui só para tirar o HUD de cena.
-	var cortina := FadeTela.criar(cena)
-
 	# O coração ainda está no ar quando o sol começa a descer.
 	await _esperar(respiro_antes_do_sol)
-	cortina.esconder_huds(cena)
 
 	await atmosfera.por_do_sol()
 	await _esperar(respiro_depois_do_sol)
@@ -120,12 +124,56 @@ func _por_o_sol(player: Node2D, atmosfera: Atmosfera) -> void:
 	Dialogic.start(TIMELINE_ANOITECENDO)
 	await Dialogic.timeline_ended
 
-	cortina.restaurar_huds()
-	cortina.queue_free()
+	# A trilha volta enquanto as faixas saem; com elas fora, o HUD e o
+	# controle voltam juntos.
+	_voltar_a_musica()
+	await _sair_do_cinema()
 	if is_instance_valid(player):
 		player.segurar_apos_o_foguete = false
 		player.pode_se_mover = true
+
+
+## Sem pôr do sol, a cena acaba com o coração sumindo.
+func _fim_sem_por_do_sol() -> void:
 	_voltar_a_musica()
+	_sair_do_cinema()
+
+
+## Começo da cena (ela pisou no mirante): o HUD sai e as faixas entram.
+func _entrar_no_cinema() -> void:
+	var cena := get_tree().current_scene
+	# Sem apagar a tela: a cortina está aqui só para tirar o HUD de cena.
+	_cortina = FadeTela.criar(cena)
+	_cortina.esconder_huds(cena)
+	_hud_escondido = true
+	# Depois do esconder_huds: ele apagaria as faixas também.
+	_faixas = FaixasDeCinema.new()
+	cena.add_child(_faixas)
+	_faixas.entrar()
+
+
+## Fim da cena: as faixas saem e, com elas fora, o HUD volta.
+func _sair_do_cinema() -> void:
+	if is_instance_valid(_faixas):
+		await _faixas.sair()
+	_faixas = null
+	_hud_escondido = false
+	if is_instance_valid(_cortina):
+		_cortina.restaurar_huds()
+		_cortina.queue_free()
+	_cortina = null
+
+
+# A cena saiu no meio (o menu de pausa): os HUDs autoload, que vivem fora da
+# cena, não podem ficar escondidos para sempre.
+func _exit_tree() -> void:
+	if not _hud_escondido:
+		return
+	_hud_escondido = false
+	for nome in FadeTela.HUDS_AUTOLOAD:
+		var hud := get_tree().root.get_node_or_null(nome)
+		if hud is CanvasLayer:
+			hud.visible = true
 
 
 ## O balão pulou: o piano G toca, a trilha some e, um respiro depois de o

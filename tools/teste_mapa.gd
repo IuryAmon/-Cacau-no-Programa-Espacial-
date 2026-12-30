@@ -253,7 +253,7 @@ func _testar_cenas() -> void:
 	_checar(not PlantaDoMapa.ponto_no_mapa(PlantaDoMapa.LANCAMENTO, Vector2(10, 10), Rect2(0, 0, 99, 99)) \
 			.is_finite() and not PlantaDoMapa.ponto_no_mapa("res://nada.tscn").is_finite(),
 		"fora da planta (ou em cena desconhecida), sem marcador")
-	_checar(PlantaDoMapa.trilho_padrao("fosforo").is_equal_approx(Rect2(3.75, 12.4, 2.5, 0.0)) \
+	_checar(PlantaDoMapa.trilho_padrao("ala_oeste").is_equal_approx(Rect2(3.75, 12.4, 2.5, 0.0)) \
 		and PlantaDoMapa.trilho_padrao("corredor_torre").is_equal_approx(Rect2(16.75, 8.5, 1.5, 0.0)),
 		"o trilho padrão: deitado, embaixo do nome (no meio, na sala de uma linha)")
 
@@ -261,11 +261,11 @@ func _testar_cenas() -> void:
 	var subsolo := PlantaDoMapa.SUBSOLO
 	var areas := [320.0, 2450.0, 2800.0, 4450.0, 5450.0].map(
 		func(x: float) -> String: return PlantaDoMapa.trecho(subsolo, x).get("area", ""))
-	_checar(areas == ["fosforo", "subsolo", "subsolo", "enxofre", "enxofre"],
-		"no subsolo: o fósforo (x = 320) na ala oeste, o fosso no átrio, a masseira e o enxofre na ala leste %s" % [areas])
+	_checar(areas == ["ala_oeste", "subsolo", "subsolo", "enxofre", "enxofre"],
+		"no subsolo: o gerador (x = 320) na ala oeste, o fosso no átrio, a masseira e o enxofre na ala leste %s" % [areas])
 	_checar(PlantaDoMapa.trecho(subsolo).get("area") == "subsolo" and PlantaDoMapa.area_da_cena(subsolo) == "subsolo",
 		"sem a posição, a sala de entrada: o SUBSOLO")
-	_checar(PlantaDoMapa.areas_da_cena(subsolo) == PackedStringArray(["fosforo", "subsolo", "enxofre"]) \
+	_checar(PlantaDoMapa.areas_da_cena(subsolo) == PackedStringArray(["ala_oeste", "subsolo", "enxofre"]) \
 		and PlantaDoMapa.tem_trechos(subsolo) and not PlantaDoMapa.tem_trechos(lab),
 		"e passa pelas três salas")
 	var fundo := Rect2(0, -500, 5680, 1180)
@@ -624,14 +624,14 @@ func _testar_estado() -> void:
 	# O subsolo: a sala é a do trecho em que ela está.
 	var fundo := Rect2(0, -500, 5680, 1180)
 	var oeste := _folha.montar_estado(PlantaDoMapa.SUBSOLO, Vector2(320, 0), fundo, [])
-	_checar(oeste["area"] == "fosforo" and oeste["nome"] == "FASE FÓSFORO" \
-		and oeste["lugar"] == "Ala oeste do subsolo", "na ala oeste do subsolo: FASE FÓSFORO")
+	_checar(oeste["area"] == "ala_oeste" and oeste["nome"] == "ALA OESTE" \
+		and oeste["lugar"] == "Ala oeste do subsolo", "na ala oeste do subsolo: ALA OESTE")
 	var atrio := _folha.montar_estado(PlantaDoMapa.SUBSOLO, Vector2(2800, 0), fundo, [])
 	_checar(atrio["area"] == "subsolo" and atrio["nome"] == "SUBSOLO" and atrio["lugar"] == "Átrio central",
 		"no átrio: SUBSOLO")
 	var areas: Dictionary = Objetivos._areas_visitadas.duplicate()
 	Objetivos._areas_visitadas = {}
-	_checar(oeste["exploradas"].has("fosforo") and not oeste["exploradas"].has("enxofre"),
+	_checar(oeste["exploradas"].has("ala_oeste") and not oeste["exploradas"].has("enxofre"),
 		"a ala em que ela está conta como explorada; a outra, não")
 	Objetivos._areas_visitadas = {"enxofre": true}
 	_checar(_folha.montar_estado(PlantaDoMapa.LAB, Vector2.INF, Rect2(), [])["exploradas"].has("enxofre"),
@@ -639,9 +639,10 @@ func _testar_estado() -> void:
 	Objetivos._areas_visitadas = areas
 	var alas := _folha.montar_estado(PlantaDoMapa.LAB, Vector2.INF, Rect2(),
 		_objetivos(["pegar_p", "botas", "pegar_s"]))
-	_checar(alas["alvos"].size() == 2 and alas["onde"] == PackedStringArray(["FASE FÓSFORO", "FASE ENXOFRE"]) \
-		and alas["alvos"][0]["ponto"] == PlantaDoMapa.meio_do_trilho(PlantaDoMapa.SUBSOLO, "fosforo"),
-		"os objetivos das alas apontam cada um a sua sala %s" % [alas["onde"]])
+	_checar(alas["alvos"].size() == 2 and alas["onde"] == PackedStringArray(["LABORATÓRIO", "FASE ENXOFRE"]) \
+		and alas["alvos"][0]["ponto"] == PlantaDoMapa.meio_do_trilho(PlantaDoMapa.SIMULADOR, "laboratorio") \
+		and alas["alvos"][1]["ponto"] == PlantaDoMapa.meio_do_trilho(PlantaDoMapa.SUBSOLO, "enxofre"),
+		"o fósforo aponta o simulador, no laboratório, e o enxofre a ala leste %s" % [alas["onde"]])
 
 	Progresso._habilidades = {}
 	_checar(not _folha.montar_estado("", Vector2.INF, Rect2(), [])["habilidades"].has("mochila"),
@@ -710,12 +711,12 @@ func _testar_salas_pisadas() -> void:
 	cena.scene_file_path = PlantaDoMapa.SUBSOLO
 	_cacau.global_position = Vector2(2800, 500)
 	await _esperar(0.3)
-	_checar(Objetivos.visitou_area("subsolo") and not Objetivos.visitou_area("fosforo") \
+	_checar(Objetivos.visitou_area("subsolo") and not Objetivos.visitou_area("ala_oeste") \
 		and not Objetivos.visitou_area("enxofre"), "chegando ao átrio do subsolo, só o SUBSOLO fica pisado")
 	_cacau.global_position = Vector2(320, 500)
 	await _esperar(0.3)
-	_checar(Objetivos.visitou_area("fosforo") and not Objetivos.visitou_area("enxofre"),
-		"andando até a ala oeste, a FASE FÓSFORO também")
+	_checar(Objetivos.visitou_area("ala_oeste") and not Objetivos.visitou_area("enxofre"),
+		"andando até a ala oeste, a ALA OESTE também")
 	cena.scene_file_path = caminho
 	_cacau.global_position = Vector2.ZERO
 	await _esperar(0.2)
@@ -983,15 +984,15 @@ func _testar_capturas() -> void:
 		_objetivos(["entregar_n"]))
 	await _capturar("5_mapa_lab")
 
-	_visitar(p.CENAS.keys(), ["subsolo", "fosforo", "enxofre"])
+	_visitar(p.CENAS.keys(), ["subsolo", "ala_oeste", "enxofre"])
 	_progresso(Progresso.CELULAS, [], Progresso.HABILIDADES)
 	mapa.estado = mapa.montar_estado(p.LANCAMENTO, Vector2.INF, Rect2(), _objetivos(["purificador"]))
 	await _capturar("7_mapa_fora")
 
-	_visitar(p.CENAS.keys().filter(func(c: String) -> bool: return c != p.LANCAMENTO), ["subsolo", "fosforo"])
+	_visitar(p.CENAS.keys().filter(func(c: String) -> bool: return c != p.LANCAMENTO), ["subsolo", "ala_oeste"])
 	_progresso(["H", "O", "C", "N"], [], ["bumerangue", "macarico", "mochila"])
 	mapa.estado = mapa.montar_estado(p.SUBSOLO, Vector2(700, 500), Rect2(0, -500, 5680, 1180),
-		_objetivos(["pegar_p", "botas"]))
+		_objetivos(["botas", "pegar_s"]))
 	await _capturar("8_mapa_subsolo")
 
 	_tecla(KEY_M)

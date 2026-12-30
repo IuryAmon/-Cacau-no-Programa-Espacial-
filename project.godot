@@ -61,6 +61,7 @@ directories/dtl_directory={
 "cientista_balanceamento_2": "res://timelines/cientista_balanceamento_2.dtl",
 "cientista_balanceamento_3": "res://timelines/cientista_balanceamento_3.dtl",
 "cientista_balanceamento_4": "res://timelines/cientista_balanceamento_4.dtl",
+"cientista_bumerangue": "res://timelines/cientista_bumerangue.dtl",
 "cientista_compressor": "res://timelines/cientista_compressor.dtl",
 "cientista_destilacao": "res://timelines/cientista_destilacao.dtl",
 "cientista_destilador": "res://timelines/cientista_destilador.dtl",
@@ -77,6 +78,8 @@ directories/dtl_directory={
 "cientista_lancamento_chegada": "res://timelines/cientista_lancamento_chegada.dtl",
 "cientista_lancamento_lua": "res://timelines/cientista_lancamento_lua.dtl",
 "cientista_laser_aberto": "res://timelines/cientista_laser_aberto.dtl",
+"cientista_macarico_1": "res://timelines/cientista_macarico_1.dtl",
+"cientista_macarico_2": "res://timelines/cientista_macarico_2.dtl",
 "cientista_oxigenio_1": "res://timelines/cientista_oxigenio_1.dtl",
 "cientista_oxigenio_2": "res://timelines/cientista_oxigenio_2.dtl",
 "cientista_oxigenio_3": "res://timelines/cientista_oxigenio_3.dtl",
@@ -88,7 +91,8 @@ directories/dtl_directory={
 "simulador_ligar": "res://timelines/simulador_ligar.dtl",
 "simulador_ligar_de_novo": "res://timelines/simulador_ligar_de_novo.dtl",
 "simulador_saida": "res://timelines/simulador_saida.dtl",
-"simulador_vitoria": "res://timelines/simulador_vitoria.dtl"
+"simulador_vitoria": "res://timelines/simulador_vitoria.dtl",
+"simulador_vitoria_de_novo": "res://timelines/simulador_vitoria_de_novo.dtl"
 }
 glossary/default_case_sensitive=true
 variables={

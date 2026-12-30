@@ -1,0 +1,6 @@
+join cientista (cientistaradio) leftmost [mirrored="true"]
+[signal arg="setas_de_cima"]
+cientista (cientistaradio): Segunda etapa, mesmo método! Comece adicionando uma molécula de cada substância.
+[signal arg="contagem"]
+cientista: Depois conte os átomos de carbono, oxigênio e hidrogênio dos dois lados, um elemento de cada vez.
+cientista: Achou um elemento em menor quantidade? Adicione mais uma molécula que tenha ele, desse lado. Repita até os dois lados ficarem iguais.

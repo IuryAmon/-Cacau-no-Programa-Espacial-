@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/fases/painel_de_laser.gd" id="1_painel"]
+[ext_resource type="Script" uid="uid://dx3e4o4vfhvnf" path="res://scripts/luz/luz_pontual.gd" id="2_luz"]
+[ext_resource type="AudioStream" uid="uid://c86fbcl03hwvb" path="res://sounds/Blip2.wav" id="3_blip"]
+[ext_resource type="AudioStream" uid="uid://ln8dnexu0rvd" path="res://sounds/eletricidade.mp3" id="4_energia"]
+[ext_resource type="AudioStream" path="res://sounds/check.mp3" id="5_check"]
+[ext_resource type="PackedScene" path="res://scenes/fases/componentes/icone_interagir.tscn" id="6_icone"]
+[ext_resource type="PackedScene" path="res://scenes/puzzle_interruptor.tscn" id="7_puzzle"]
+[ext_resource type="Resource" path="res://assets/fase nitrogenio/interruptor/substancias_simples.tres" id="8_pergunta"]
+
+[sub_resource type="Gradient" id="Gradient_verde"]
+offsets = PackedFloat32Array(0, 0.25, 0.65, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.6, 1, 0.65, 1, 0.05, 0.73, 0.06, 1, 0.02, 0.3, 0.05, 0)
+
+[node name="PainelDeLaser" type="ReferenceRect"]
+offset_right = 256.0
+offset_bottom = 96.0
+mouse_filter = 2
+border_color = Color(0.2, 1, 0.35, 0.8)
+border_width = 2.0
+script = ExtResource("1_painel")
+puzzle_cena = ExtResource("7_puzzle")
+pergunta = ExtResource("8_pergunta")
+
+[node name="Sensor" type="Area2D" parent="."]
+collision_layer = 0
+monitorable = false
+
+[node name="Colisao" type="CollisionShape2D" parent="Sensor"]
+
+[node name="IconeInteragir" parent="Sensor" instance=ExtResource("6_icone")]
+visible = false
+z_index = 10
+position = Vector2(-6, -34)
+escala_do_icone = 2.0
+
+[node name="Luz" type="Node2D" parent="."]
+script = ExtResource("2_luz")
+segue_o_horario = true
+cor = Color(1, 0.15, 0.1, 1)
+energia = 0.45
+raio = 70.0
+clarao = 0.3
+
+[node name="LuzDoEmissor" type="Node2D" parent="."]
+script = ExtResource("2_luz")
+acesa = false
+segue_o_horario = true
+cor = Color(0.25, 1, 0.35, 1)
+energia = 0.5
+raio = 90.0
+clarao = 0.3
+
+[node name="Faiscas" type="CPUParticles2D" parent="."]
+z_index = 4
+emitting = false
+amount = 22
+lifetime = 0.55
+one_shot = true
+explosiveness = 0.95
+randomness = 0.5
+direction = Vector2(1, -0.4)
+spread = 80.0
+gravity = Vector2(0, 420)
+initial_velocity_min = 50.0
+initial_velocity_max = 210.0
+damping_min = 40.0
+damping_max = 120.0
+scale_amount_min = 2.0
+scale_amount_max = 2.0
+color_ramp = SubResource("Gradient_verde")
+
+[node name="SomDaLuz" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("3_blip")
+max_distance = 1400.0
+
+[node name="SomDaEnergia" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("4_energia")
+volume_db = -12.0
+pitch_scale = 1.3
+max_distance = 1400.0
+
+[node name="SomLiberado" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("5_check")
+volume_db = -4.0
+max_distance = 1600.0

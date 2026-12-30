@@ -81,7 +81,7 @@ func _testar_caderno_do_comeco() -> void:
 	var notas := PaginasCaderno.NOTAS
 	_checar(notas.keys() == NOTAS_EM_ORDEM, "as notas, na ordem do caderno: %s" % [notas.keys()])
 	var esperados := {"atomo": Vector2i(4, 9), "eletrosfera": Vector2i(10, 11),
-		"balanceamento": Vector2i(12, 15), "gases": Vector2i(16, 17), "destilacao": Vector2i(18, 19)}
+		"balanceamento": Vector2i(12, 17), "gases": Vector2i(18, 19), "destilacao": Vector2i(20, 23)}
 	for nota in esperados:
 		_checar(PaginasCaderno.numeros_da_nota(nota) == esperados[nota],
 			"\"%s\" traz as páginas %d a %d" % [PaginasCaderno.titulo_da_nota(nota),
@@ -138,9 +138,9 @@ func _testar_numeracao() -> void:
 	# da frente, e cada uma vai para o lugar dela.
 	PaginasCaderno.esquecer_notas()
 	PaginasCaderno.guardar_nota("gases")
-	_checar(PaginasCaderno.lugar_da_nota("gases") == 2 and PaginasCaderno.numero(2, 0) == 16 \
-		and PaginasCaderno.numero(2, 1) == 17,
-		"só os gases: logo depois da epígrafe, mas com os números deles (16 e 17)")
+	_checar(PaginasCaderno.lugar_da_nota("gases") == 2 and PaginasCaderno.numero(2, 0) == 18 \
+		and PaginasCaderno.numero(2, 1) == 19,
+		"só os gases: logo depois da epígrafe, mas com os números deles (18 e 19)")
 	PaginasCaderno.guardar_nota("eletrosfera")
 	_checar(PaginasCaderno.lugar_da_nota("eletrosfera") == 2 and PaginasCaderno.lugar_da_nota("gases") == 3,
 		"a eletrosfera, achada depois, entra na frente dos gases")
@@ -237,7 +237,7 @@ func _testar_conversa_de_verdade() -> void:
 		toques += 1
 	_checar(Dialogic.current_timeline == null, "a conversa acaba")
 	await _ate(aviso.na_tela)
-	_checar(aviso.na_tela() and aviso.titulo_atual() == "Os Gases" and aviso.texto_das_paginas() == "páginas 16 e 17",
+	_checar(aviso.na_tela() and aviso.titulo_atual() == "Os Gases" and aviso.texto_das_paginas() == "páginas 18 e 19",
 		"aí o aviso sobe: %s, %s" % [aviso.titulo_atual(), aviso.texto_das_paginas()])
 	var caixa := aviso.caixa()
 	_checar(get_viewport().get_visible_rect().encloses(caixa) and caixa.end.y <= _icone().get_global_rect().position.y \
@@ -258,8 +258,8 @@ func _testar_conversa_de_verdade() -> void:
 	var livro := Caderno.livro()
 	_checar(Caderno.aba() == Caderno.Aba.CADERNO and livro.visible and not _icone().novidade,
 		"E troca para o CADERNO, e a marca apaga")
-	_checar(livro._faces[0].dados.get("titulo") == "Os Gases" and livro._faces[0].numero == 16 \
-		and livro._faces[1].numero == 17, "aberto na nota nova: Os Gases, páginas 16 e 17")
+	_checar(livro._faces[0].dados.get("titulo") == "Os Gases" and livro._faces[0].numero == 18 \
+		and livro._faces[1].numero == 19, "aberto na nota nova: Os Gases, páginas 18 e 19")
 	await _capturar("2_caderno_na_nota")
 	_tecla(KEY_M)
 	await _esperar(Caderno.DURACAO_FECHAR + 0.5)
@@ -434,8 +434,8 @@ func _testar_tecla_p() -> void:
 	_checar(_icone().novidade and not aviso.ocupado(), "com a marca de nota nova e sem fila de avisos")
 	var livro := Caderno.livro()
 	livro.ir_para_na_hora(PaginasCaderno.quantas() - 1)
-	_checar(livro._faces[0].dados.get("titulo") == "Destilação" and livro._faces[1].numero == 19,
-		"a última página é a da destilação (19)")
+	_checar(livro._faces[0].dados.get("blocos", [{}])[0].get("desenho") == "termometro" and livro._faces[1].numero == 23,
+		"a última página é a do fim da destilação, o termômetro do ar líquido (23)")
 	_tecla(KEY_P)
 	await _quadros(3)
 	_checar(PaginasCaderno.quantas() == PaginasCaderno.PAGINAS.size() and not aviso.ocupado(),

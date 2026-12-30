@@ -94,7 +94,10 @@ const ROXO := Color("b47ad4")
 const AREAS: Array[Dictionary] = [
 	{"id": "chegada", "nome": "ÁREA 1", "detalhe": "CHEGADA", "cor": CIANO,
 		"caixa": Rect2i(0, 7, 7, 3), "elementos": ["H", "O"]},
-	{"id": "laboratorio", "nome": "LABORATÓRIO", "cor": VERMELHO, "caixa": Rect2i(8, 7, 7, 3)},
+	# O fósforo sai do simulador de voo, no foguete pousado ao lado do
+	# laboratório (a cena do simulador fica nesta sala, ver CENAS).
+	{"id": "laboratorio", "nome": "LABORATÓRIO", "cor": VERMELHO, "caixa": Rect2i(8, 7, 7, 3),
+		"elementos": ["P"]},
 	{"id": "carbono", "nome": "FASE CARBONO", "cor": CINZA, "caixa": Rect2i(8, 3, 7, 3),
 		"elementos": ["C"]},
 	{"id": "corredor_patio", "nome": "CORREDOR", "cor": CINZA, "caixa": Rect2i(8, 0, 3, 2)},
@@ -105,10 +108,9 @@ const AREAS: Array[Dictionary] = [
 		"elementos": ["N"]},
 	{"id": "torre", "nome": "TORRE", "cor": VERDE, "caixa": Rect2i(21, 3, 3, 4),
 		"nome_fora": "direita"},
-	# As alas do subsolo, como na cena: o fósforo a oeste, o enxofre a leste.
+	# As alas do subsolo, como na cena: o gerador a oeste, o enxofre a leste.
 	{"id": "subsolo", "nome": "SUBSOLO", "cor": ROXO, "caixa": Rect2i(8, 11, 7, 2)},
-	{"id": "fosforo", "nome": "FASE FÓSFORO", "cor": ROXO, "caixa": Rect2i(3, 11, 4, 2),
-		"elementos": ["P"]},
+	{"id": "ala_oeste", "nome": "ALA OESTE", "cor": ROXO, "caixa": Rect2i(3, 11, 4, 2)},
 	{"id": "enxofre", "nome": "FASE ENXOFRE", "cor": ROXO, "caixa": Rect2i(16, 11, 4, 2),
 		"elementos": ["S"]},
 ]
@@ -151,10 +153,10 @@ const CENAS := {
 	# Oito andares de subida (o térreo embaixo) e, por cima, o telhado.
 	TORRE: {"area": "torre", "lugar": "Torre de Gases", "trilho": Rect2(22.5, 4.3, 0.0, 2.2)},
 	TELHADO: {"area": "torre", "lugar": "Telhado da torre", "trilho": Rect2(21.75, 3.5, 1.5, 0.0)},
-	# O subsolo atravessa três salas: a ala oeste (o fósforo), o átrio central,
+	# O subsolo atravessa três salas: a ala oeste (o gerador), o átrio central,
 	# aonde o fosso de ventilação chega, e a ala leste (o enxofre).
 	SUBSOLO: {"area": "subsolo", "trechos": [
-		{"area": "fosforo", "lugar": "Ala oeste do subsolo", "ate": 2000.0},
+		{"area": "ala_oeste", "lugar": "Ala oeste do subsolo", "ate": 2000.0},
 		{"area": "subsolo", "lugar": "Átrio central", "ate": 3400.0},
 		{"area": "enxofre", "lugar": "Ala leste do subsolo"},
 	]},
@@ -171,7 +173,7 @@ const PASSAGENS: Array[Dictionary] = [
 	{"de": "nitrogenio", "para": "torre"},
 	{"de": "laboratorio", "para": "subsolo", "requer": "mochila"},
 	{"de": "subsolo", "para": "enxofre"},
-	{"de": "subsolo", "para": "fosforo"},
+	{"de": "subsolo", "para": "ala_oeste"},
 ]
 
 ## Em que cena cada objetivo do roteiro se cumpre.
@@ -186,9 +188,11 @@ const ONDE_FICA := {
 	# Nitrogênio
 	"porta_torre": LAB, "entrar_torre": RUA, "mochila": DESTILACAO, "cilindro": TELHADO, "comprimir": COMPRESSOR,
 	"levar_amostra": DESTILACAO, "destilar": DESTILACAO, "pegar_n": DESTILACAO, "entregar_n": LAB,
-	# Enxofre e fósforo: a chegada é no átrio; o resto, nas alas
-	"entrar_subsolo": SUBSOLO, "pegar_p": [SUBSOLO, "fosforo"],
-	"botas": [SUBSOLO, "enxofre"], "pegar_s": [SUBSOLO, "enxofre"], "entregar_ps": LAB,
+	# Fósforo: o simulador de voo, no foguete pousado
+	"simulador": SIMULADOR, "pegar_p": SIMULADOR, "entregar_p": LAB,
+	# Enxofre: a chegada é no átrio; o resto, na ala leste
+	"entrar_subsolo": SUBSOLO, "botas": [SUBSOLO, "enxofre"], "pegar_s": [SUBSOLO, "enxofre"],
+	"entregar_s": LAB,
 	# Torre de Lançamento: fora da planta (sem losango, mas o carimbo diz o nome
 	# do lugar). Ela está sem entrada desde 2026-11-18 (a porta verde do
 	# laboratório saiu): estes dois só aparecem com a Cacau lá dentro.

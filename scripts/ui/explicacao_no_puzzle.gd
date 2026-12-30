@@ -37,21 +37,45 @@ extends RefCounted
 # conversa: o roteiro para ali e o puzzle fica livre. QUEM ANOTA NO CADERNO É
 # A CONVERSA (do Caderno.anotar("...")), no fim da explicação e no caminho de
 # quem pula.
+#
+# SOB DEMANDA. Nas telas de computador da fase 1 (o domo do bumerangue e a
+# gaiola do maçarico) ninguém pergunta nada ao abrir: a explicação começa
+# quando a pessoa clica no rosto do cientista, no canto da tela
+# (scripts/ui/botao_do_cientista.gd). É uma fala só, sem ação e sem meta: o
+# holofote anda pelos sinais da timeline e, quando ela acaba, o puzzle fica
+# como estava.
+#
+# PELO RÁDIO. Em nenhum desses puzzles o Dr. Chico está do lado da Cacau: a
+# voz dele sai da tela da gaiola (ou do computador), como num rádio. Por isso
+# as falas usam o retrato "cientistaradio" (o dele com o fone) e cada fala
+# abre e fecha o canal com o mesmo chiado do rádio da parede
+# (radio_comunicacao.gd): agudo ao abrir, mais grave ao fechar. O volume é o
+# VOLUME_DO_RADIO, logo abaixo; por_radio = false desliga o chiado.
 
 signal acabou
 
 const PASTA_DAS_FALAS := "res://timelines/"
 const SINAL_PULAR := "pular_explicacao"
-## O Dialogic vai por cima do puzzle (que desenha na camada 10).
+## O Dialogic vai por cima do puzzle: no mínimo nesta camada (os puzzles do
+## world1 desenham na 10) e sempre acima da camada do próprio puzzle (as telas
+## de computador da fase 1 ficam na 98). Ver _camada_da_fala().
 const CAMADA_DA_FALA := 20
 ## Depois da ação certa, um respiro antes da próxima fala: o tempo de a peça
 ## assentar e a contagem mudar — é isso que ele vai comentar.
 const PAUSA_ENTRE_PASSOS := 0.35
 ## Do holofote acendendo no lugar novo até a fala abrir.
 const ESPERA_ANTES_DA_FALA := 0.1
+## O chiado de abrir e fechar o canal (o mesmo do rádio da parede).
+const SOM_DO_RADIO := preload("res://sounds/radio/radio_chiado.wav")
+const VOLUME_DO_RADIO := -6.0
+## O "tchk" de fechar é o mesmo chiado, mais grave.
+const TOM_DE_ABRIR := 1.0
+const TOM_DE_FECHAR := 0.8
 
 ## O Dr. Chico está falando agora (a tela do puzzle não responde).
 var falando: bool = false
+## Ele fala pelo rádio: cada fala abre e fecha o canal com um chiado.
+var por_radio: bool = true
 
 var _puzzle: Node = null
 var _roteiro: Array = []
@@ -202,6 +226,16 @@ static func retangulo_do_texto(label: Label) -> Rect2:
 	return Rect2(x, caixa.position.y, largura, caixa.size.y).grow_individual(6.0, 1.0, 6.0, 1.0)
 
 
+## A camada do Dialogic: CAMADA_DA_FALA, ou logo acima da camada do puzzle,
+## se ele estiver mais alto que isso.
+func camada_da_fala() -> int:
+	var no: Node = _puzzle
+	while no != null and not no is CanvasLayer:
+		no = no.get_parent()
+	var do_puzzle := (no as CanvasLayer).layer if no != null else 0
+	return maxi(CAMADA_DA_FALA, do_puzzle + 1)
+
+
 ## Uma fala do Dr. Chico por cima do puzzle. Volta quando ela acaba.
 func _falar(timeline: String, sessao: int) -> void:
 	falando = true
@@ -216,10 +250,11 @@ func _falar(timeline: String, sessao: int) -> void:
 	Dialogic.timeline_started.connect(ao_comecar, CONNECT_ONE_SHOT)
 	var palco = Dialogic.start(timeline)
 	if palco:
-		# O puzzle desenha na camada 10: sem isto o diálogo (camada 1) fica
+		# O puzzle desenha numa camada alta: sem isto o diálogo (camada 1) fica
 		# atrás dele e os cliques nem chegam na fala.
-		palco.set("layer", CAMADA_DA_FALA)
+		palco.set("layer", camada_da_fala())
 		palco.process_mode = Node.PROCESS_MODE_ALWAYS
+		_chiar(TOM_DE_ABRIR)
 
 	# Rede de segurança: uma timeline que não carregou (arquivo renomeado,
 	# erro de sintaxe) nunca acaba, e o roteiro ficaria preso esperando.
@@ -238,5 +273,25 @@ func _falar(timeline: String, sessao: int) -> void:
 		await arvore.process_frame
 	if Dialogic.timeline_ended.is_connected(ao_acabar):
 		Dialogic.timeline_ended.disconnect(ao_acabar)
+	# Fechou o canal (a fala acabou, ou o puzzle fechou no meio dela).
+	if comecou[0]:
+		_chiar(TOM_DE_FECHAR)
 	if sessao == _sessao:
 		falando = false
+
+
+## O chiado do rádio, saindo da tela do puzzle. O tocador nasce na primeira
+## vez, filho do puzzle, e anda com o jogo pausado (o puzzle pausa o mundo).
+func _chiar(tom: float) -> void:
+	if not por_radio or not is_instance_valid(_puzzle):
+		return
+	var som := _puzzle.get_node_or_null(^"SomDoRadio") as AudioStreamPlayer
+	if som == null:
+		som = AudioStreamPlayer.new()
+		som.name = "SomDoRadio"
+		som.stream = SOM_DO_RADIO
+		som.volume_db = VOLUME_DO_RADIO
+		som.process_mode = Node.PROCESS_MODE_ALWAYS
+		_puzzle.add_child(som)
+	som.pitch_scale = tom
+	som.play()

@@ -5,8 +5,9 @@ extends Node2D
 # --- LASER CONTÍNUO (ARMADILHA SEMPRE LIGADA) ---
 #
 # Um raio reto entre dois emissores que fica ligado O TEMPO TODO e MATA na
-# hora quem encosta. Não tem caixa elétrica, nem timer, nem botão: é
-# obstáculo fixo, para pular por cima ou achar outro caminho.
+# hora quem encosta. Sozinho é obstáculo fixo, para pular por cima ou achar
+# outro caminho. Quem o apaga de vez é um PainelDeLaser (ver
+# painel_de_laser.gd), pelo desligar().
 #
 # COMO EDITAR NO EDITOR (tudo é nó ou export, e o raio se ajusta ao vivo):
 #   - A ORIGEM do nó é a PONTA de onde o raio sai (encoste na boca do emissor
@@ -24,12 +25,22 @@ extends Node2D
 # Morrer aqui é morte de CORTE (a personagem é picada no lugar), igual aos
 # espinhos de laser e à serra — ver scripts/fx/morte_despedacada.gd.
 
+## Apagou de vez, já com o raio fora da tela.
+signal desligou
+
 ## Qualquer valor acima da vida cheia: zera a barra no mesmo toque.
 const GOLPE_LETAL := 9999
 const MASCARA_PERSONAGENS := 1
+## Ao desligar: os engasgos, e o tempo que o corte leva de uma boca à outra.
+const ENGASGOS := 4
+const TEMPO_DO_ENGASGO := 0.12
+const TEMPO_DO_CORTE := 0.2
 ## Altura do retângulo do Feixe: sobra espaço em volta do raio para halo e
 ## fagulhas (o raio em si tem 12 px).
-const ALTURA_FEIXE := 40.0
+@export_range(16.0, 128.0, 2.0, "suffix:px") var altura_feixe: float = 40.0:
+	set(valor):
+		altura_feixe = valor
+		_ajustar()
 
 ## Distância, em pixels, da boca de um emissor até a do outro.
 @export_range(8.0, 4000.0, 1.0, "suffix:px") var comprimento: float = 492.0:
@@ -47,6 +58,12 @@ const ALTURA_FEIXE := 40.0
 ## Ligado: mata mesmo durante a invencibilidade do dash ou do "piscado" depois
 ## de um dano. Laser é laser — não dá para atravessar dando dash.
 @export var ignora_invencibilidade: bool = true
+
+## Falso = raio desarmado, encostar não faz nada. É o que o CanhaoLaser usa para
+## acender e apagar; sozinho, o laser contínuo está sempre armado.
+var perigoso: bool = true
+## Falso depois do desligar().
+var ligado: bool = true
 
 @onready var _feixe: ColorRect = get_node_or_null("Feixe")
 @onready var _hitbox: Area2D = get_node_or_null("Hitbox")
@@ -74,13 +91,54 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if Engine.is_editor_hint() or _hitbox == null:
+	if Engine.is_editor_hint() or _hitbox == null or not perigoso:
 		return
 	# Checado todo quadro, e não só na entrada: quem estava invencível dentro
 	# do raio morre no quadro em que a invencibilidade acaba.
 	for corpo in _hitbox.get_overlapping_bodies():
 		if corpo.has_method("take_damage"):
 			_matar(corpo)
+
+
+## Apaga o raio de vez: ele engasga, se corta a partir da boca de onde sai e a
+## cauda corre até a outra. Só deixa de matar quando o corte começa. Com
+## "com_efeito" falso já nasce apagado, calado.
+func desligar(com_efeito: bool = true) -> void:
+	if not ligado:
+		return
+	ligado = false
+	if not com_efeito:
+		_apagar()
+		return
+
+	var seq := create_tween()
+	for i in ENGASGOS:
+		seq.tween_callback(_feixe.hide)
+		var apagado := 0.03 + 0.015 * i
+		seq.tween_interval(apagado)
+		seq.tween_callback(_feixe.show)
+		seq.tween_interval(TEMPO_DO_ENGASGO - apagado)
+	seq.tween_callback(func() -> void:
+		perigoso = false
+		_faiscas_inicio.emitting = false)
+	seq.tween_method(_cortar_ate, 0.0, comprimento, TEMPO_DO_CORTE)
+	seq.parallel().tween_property(_som, "pitch_scale", 0.3, TEMPO_DO_CORTE)
+	seq.parallel().tween_property(_som, "volume_db", _som.volume_db - 30.0, TEMPO_DO_CORTE)
+	seq.tween_callback(_apagar)
+
+
+func _cortar_ate(x: float) -> void:
+	(_feixe.material as ShaderMaterial).set_shader_parameter("cauda", x)
+
+
+func _apagar() -> void:
+	perigoso = false
+	_hitbox.set_deferred("monitoring", false)
+	_feixe.visible = false
+	_faiscas_inicio.emitting = false
+	_faiscas_fim.emitting = false
+	_som.stop()
+	desligou.emit()
 
 
 func _matar(corpo: Node2D) -> void:
@@ -107,8 +165,8 @@ func _ajustar() -> void:
 		return
 
 	if _feixe:
-		_feixe.position = Vector2(0.0, -ALTURA_FEIXE * 0.5)
-		_feixe.size = Vector2(comprimento, ALTURA_FEIXE)
+		_feixe.position = Vector2(0.0, -altura_feixe * 0.5)
+		_feixe.size = Vector2(comprimento, altura_feixe)
 		var material := _feixe.material as ShaderMaterial
 		if material:
 			material.set_shader_parameter("tamanho", _feixe.size)

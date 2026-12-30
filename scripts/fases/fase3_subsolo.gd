@@ -1,6 +1,10 @@
 extends FaseBase
 
-# --- FASE 3: SUBSOLO EM BLECAUTE — Fósforo + Enxofre (Mapa 4 do plano) ---
+# --- FASE 3: SUBSOLO EM BLECAUTE — Enxofre (Mapa 4 do plano) ---
+#
+# O FÓSFORO SAIU DAQUI: desde 2026-11-26 ele vem da fase da nave (o simulador
+# de voo do foguete pousado, scripts/simulador/). O gerador da ala oeste e o
+# puzzle do ATP continuam montados, mas não soltam mais a célula P.
 #
 # BLECAUTE PERMANENTE: a rede elétrica do subsolo não volta. Não existe
 # interruptor, setor religável nem "luz geral" — aqui embaixo, a luz é a que
@@ -16,7 +20,7 @@ extends FaseBase
 #   FOSSO (chegada)  armário de manutenção + placa (a lanterna, que ficava
 #                    no armário, saiu do jogo por enquanto)
 #   ① ÁTRIO          o vão central entre as duas alas
-#   ② ALA OESTE (P)  galpões escuros; gerador -> puzzle do ATP -> célula P
+#   ② ALA OESTE      galpões escuros; gerador -> puzzle do ATP
 #   ③ ALA LESTE (S)  linha de borracha: masseira -> botas; o corredor
 #                    eletrificado guarda a célula S na sala do fim
 #
@@ -24,19 +28,12 @@ extends FaseBase
 # do fosso e as sentinelas são montados por código aqui embaixo — as posições
 # ficam em POSICOES_SENTINELAS.
 
-@onready var _mesa_gerador: MesaPuzzle = $AlaOeste/MesaGerador
-@onready var _ponto_celula_p: Marker2D = $AlaOeste/PontoDaCelulaP
 @onready var _ponto_celula_s: Marker2D = $AlaLeste/PontoDaCelulaS
 @onready var _esteiras: Node2D = $AlaLeste/Esteiras
 
 
 func _ready() -> void:
 	super()
-
-	# --- ALA OESTE: o gerador entrega a célula P (nenhuma luz religa) ---
-	_mesa_gerador.resolvido.connect(_on_gerador_resolvido)
-	if _mesa_gerador.ja_resolvida and not Progresso.conquistou_celula("P"):
-		CelulaChonps.criar(self, _ponto_celula_p.global_position, "P")
 
 	# --- ALA LESTE: esteiras acionadas pelo bumerangue ---
 	for esteira in _esteiras.get_children():
@@ -56,10 +53,6 @@ func _ready() -> void:
 		CelulaChonps.criar(self, _ponto_celula_s.global_position, "S")
 
 	_montar_fosso_de_ventilacao()
-
-
-func _on_gerador_resolvido() -> void:
-	CelulaChonps.criar(self, _ponto_celula_p.global_position, "P")
 
 
 # --- FOSSO DE VENTILAÇÃO: a lanterna e as Sentinelas do subsolo ---

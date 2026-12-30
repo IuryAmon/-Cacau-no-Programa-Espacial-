@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/gerar_arte_do_interruptor.gd" id="1_gerar"]
+
+[node name="GerarArteDoInterruptor" type="Node"]
+script = ExtResource("1_gerar")

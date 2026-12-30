@@ -19,8 +19,18 @@ extends FaseBase
 # No jogo, essas células saem das camadas e viram o nó ElevadorDeCarga (ver
 # bloco_de_tiles.gd). A Cacau entra na cabine (em qualquer ponto da faixa,
 # entre as bordas dela), aperta E, anda até o meio e a cabine afunda levando
-# ela: as duas somem na borda de baixo da área (o fundo do poço) e o lugar
-# fica VAZIO — o que estiver pintado atrás, numa camada fora da área, aparece.
+# ela, NA FRENTE de tudo o que está pintado no poço, até as duas passarem do
+# "Fundo Do Poco" (hoje abaixo da base da tela: elas saem por baixo). O lugar
+# fica VAZIO — o que estiver pintado atrás aparece.
+# O TUBO que sustenta a cabine (os dois pés de metal logo abaixo dela) é como
+# o da rua: tudo o que estiver pintado na "Camada Do Tubo" (o Terreno) embaixo
+# da cabine, na mesma largura, até o "Fundo Do Poco", vira o nó TuboDoElevador.
+# Na descida ele some de cima para baixo junto com a base da cabine — ela desce
+# sobre ele e o consome, como se ele recolhesse.
+# O FUNDO DO POÇO (o escuro entre os pilares, que aparece quando a cabine
+# desce) é pintado numa camada mais ao fundo que o Cenario: camada de tile com
+# z_index abaixo do "Z Do Fundo Do Poco" (hoje -10; a "TileMapLayer" está em
+# -16) NÃO entra na cabine, mesmo dentro da área — fica parada no lugar.
 # A câmera fica parada; no fim a tela apaga e a rua abre com ela descendo na
 # plataforma (fase2_torre.gd). Sem o cilindro, o E vira a mesma fala da
 # escada. O E aparece logo acima da cabine.
@@ -86,8 +96,20 @@ extends FaseBase
 @export_group("Elevador")
 ## Onde a cabine está pintada (retângulo do mundo, em px: x, y, largura,
 ## altura). Toda célula de qualquer camada de tile com o CENTRO aqui dentro é
-## da cabine. A borda de baixo é o fundo do poço: ali ela some ao descer.
+## da cabine (menos as do fundo do poço, ver z_do_fundo_do_poco).
 @export var area_do_elevador := Rect2(1024, 480, 96, 128)
+## Até onde a cabine desce (y do mundo): ela e a Cacau passam na frente de
+## tudo o que está no poço e só somem abaixo desta altura. Em 656 fica abaixo
+## da base da tela (639): as duas saem por baixo, sem corte à vista.
+@export var fundo_do_poco: float = 656.0
+## Camadas de tile com z_index MENOR que este são o fundo do poço: ficam
+## paradas, nada delas desce com a cabine.
+@export var z_do_fundo_do_poco: int = -10
+## A camada em que está pintado o TUBO que sustenta a cabine (os pés de metal
+## logo abaixo dela). O que houver nela embaixo da cabine, na mesma largura, até
+## o "Fundo Do Poco", é o tubo: na descida ele some por cima, conforme a cabine
+## desce sobre ele, como o tubo do elevador da rua (fase2_torre.gd).
+@export var camada_do_tubo: NodePath = ^"Terreno"
 ## Quanto tempo a cabine leva para afundar (s).
 @export var duracao_da_descida: float = 1.8
 
@@ -122,12 +144,18 @@ extends FaseBase
 ## Das bordas da cabine para dentro, quanto o meio da Cacau precisa estar para
 ## o E aparecer (px).
 const MARGEM_DA_CABINE := 12.0
+## Na descida, a cabine sobe esta quantidade de z_index: o Cenario dela (-8)
+## fica acima do Terreno parado (-5), e ela passa NA FRENTE do que estiver
+## pintado no poço, em vez de por trás. O Terreno dela (-1) continua atrás da
+## Cacau (2).
+const SUBIDA_DA_CABINE := 4
 const CENA_DO_LANCAMENTO := preload("res://scripts/fases/lancamento_no_telhado.gd")
 const ANTENA_DE_AVISO := preload("res://scripts/fx/antena_de_aviso.gd")
 
 @onready var _porta_escada: Area2D = get_node_or_null("PortaEscada")
 
 var _cabine: BlocoDeTiles = null
+var _tubo: BlocoDeTiles = null
 var _e_da_cabine: IndicadorEntrada = null
 var _descendo: bool = false
 var _lancamento: CENA_DO_LANCAMENTO = null
@@ -252,18 +280,36 @@ func comecar_o_lancamento() -> CENA_DO_LANCAMENTO:
 ## Tira a cabine das camadas de tile (ver bloco_de_tiles.gd) e põe o E acima
 ## dela.
 func _montar_elevador() -> void:
+	# O tubo antes, como na rua: a cabine fica por cima dele.
+	var camada_do_tubo_no := get_node_or_null(camada_do_tubo) as TileMapLayer
+	if camada_do_tubo_no:
+		_tubo = BlocoDeTiles.recortar(self, "TuboDoElevador", [camada_do_tubo_no], area_do_tubo())
+		_tubo.cortar_acima_de(area_do_elevador.end.y)
 	var camadas: Array = []
 	for no in find_children("*", "TileMapLayer", true, false):
-		if no.owner == self:
+		if no.owner == self and not e_fundo_do_poco(no):
 			camadas.append(no)
 	_cabine = BlocoDeTiles.recortar(self, "ElevadorDeCarga", camadas, area_do_elevador)
 	if _cabine.celulas() == 0:
 		push_warning("Fase2Telhado: nenhum tile dentro da Area Do Elevador.")
-	_cabine.cortar_abaixo_de(area_do_elevador.end.y)
+	_cabine.cortar_abaixo_de(fundo_do_poco)
 	_e_da_cabine = load(IndicadorEntrada.CENA).instantiate() as IndicadorEntrada
 	_e_da_cabine.name = "EDoElevador"
 	_e_da_cabine.position = Vector2(area_do_elevador.get_center().x, area_do_elevador.position.y - 40.0)
 	add_child(_e_da_cabine)
+
+
+## Onde está o tubo (retângulo do mundo): embaixo da cabine, na largura dela,
+## até o fundo do poço.
+func area_do_tubo() -> Rect2:
+	return Rect2(area_do_elevador.position.x, area_do_elevador.end.y,
+		area_do_elevador.size.x, maxf(fundo_do_poco - area_do_elevador.end.y, 0.0))
+
+
+## A camada é do fundo do poço (z_index abaixo do z_do_fundo_do_poco, somando
+## o dos pais): fica parada quando a cabine desce.
+func e_fundo_do_poco(camada: TileMapLayer) -> bool:
+	return BlocoDeTiles._z_no_mundo(camada) < z_do_fundo_do_poco
 
 
 ## A Cacau, livre e no chão, com o meio dela entre as bordas da cabine.
@@ -319,6 +365,7 @@ func descer_de_elevador() -> void:
 	if not is_inside_tree():
 		return
 
+	_cabine.z_index = SUBIDA_DA_CABINE
 	var viagem := create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
 	viagem.tween_method(_passo_da_descida.bind(cacau, cacau.global_position.y, camera, camera_no_mundo),
 		0.0, _curso_da_descida(cacau), duracao_da_descida)
@@ -351,18 +398,20 @@ func _andar_ate_o_meio(cacau: CharacterBody2D) -> void:
 func _passo_da_descida(d: float, cacau: CharacterBody2D, y_de_partida: float,
 		camera: Camera2D, camera_no_mundo: Vector2) -> void:
 	_cabine.deslocamento = d
+	if _tubo:
+		# O tubo só aparece da base da cabine para baixo: ela o consome.
+		_tubo.cortar_acima_de(area_do_elevador.end.y + d)
 	cacau.global_position.y = y_de_partida + d
-	var fundo := area_do_elevador.end.y
-	var muro := topo_do_muro_da_frente if topo_do_muro_da_frente > 0.0 else fundo
-	cacau.esconder_abaixo_de(minf(muro + d, fundo))
+	var muro := topo_do_muro_da_frente if topo_do_muro_da_frente > 0.0 else fundo_do_poco
+	cacau.esconder_abaixo_de(minf(muro + d, fundo_do_poco))
 	if is_instance_valid(camera):
 		camera.global_position = camera_no_mundo
 
 
-## Quanto a cabine desce: até ela sumir inteira — e a Cacau também, que no
-## fundo da faixa passa com a cabeça acima da cabine.
+## Quanto a cabine desce: até ela passar inteira do fundo do poço — e a Cacau
+## também, que no fundo da faixa passa com a cabeça acima da cabine.
 func _curso_da_descida(cacau: CharacterBody2D) -> float:
-	var curso := area_do_elevador.size.y
+	var curso := fundo_do_poco - area_do_elevador.position.y
 	var sprite := cacau.get_node_or_null("AnimatedSprite2D") as AnimatedSprite2D
 	if sprite and sprite.sprite_frames:
 		var textura := sprite.sprite_frames.get_frame_texture(sprite.animation, sprite.frame)
@@ -371,7 +420,7 @@ func _curso_da_descida(cacau: CharacterBody2D) -> float:
 			var topo := sprite.global_position.y + sprite.offset.y * escala.y
 			if sprite.centered:
 				topo -= textura.get_size().y * escala.y * 0.5
-			curso = maxf(curso, area_do_elevador.end.y - topo)
+			curso = maxf(curso, fundo_do_poco - topo)
 	return curso + 2.0
 
 
@@ -384,6 +433,11 @@ func _tocar(cacau: CharacterBody2D, animacao: StringName) -> void:
 ## A cabine (para o teste e o modo dev).
 func cabine_do_elevador() -> BlocoDeTiles:
 	return _cabine
+
+
+## O tubo embaixo da cabine (para o teste).
+func tubo_do_elevador() -> BlocoDeTiles:
+	return _tubo
 
 
 ## A saída sem nó, para o GuiaDeCaminho (scripts/guia_de_caminho.gd): o

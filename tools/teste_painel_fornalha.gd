@@ -6,6 +6,7 @@ extends Node
 #
 #   * o painel só tem dois textos (título e controles), na fonte dos puzzles,
 #     e o título é "Temperatura da Fornalha" com só as iniciais maiúsculas;
+#   * no desenho, só o termômetro, no meio do quadro (sem a grade de O₂);
 #   * o E que acendeu a fornalha, se continuar apertado, não aquece: só vale
 #     depois de solto;
 #   * segurando E o líquido sobe, solto ele desce; mantido na região, a
@@ -206,7 +207,10 @@ func _testar_aquecer_ate_o_ponto() -> void:
 	painel.terminado.connect(func(s: bool, c: bool) -> void: fim[0] = s; fim[1] = c)
 	await _quadros(2)
 	await _esperar(1.2)
-	_checar(not painel._moleculas.is_empty(), "o ar entra pela grade enquanto ela aquece (moléculas de O₂)")
+	_checar(not "_moleculas" in painel,
+		"só o termômetro: nenhuma molécula de O₂ entrando pela grade")
+	_checar(absi(PainelFornalha.POS_TERMOMETRO.x * 2 + PainelFornalha.TAMANHO_TERMOMETRO.x - PainelFornalha.QUADRO.get_width()) <= 1,
+		"   e ele fica no meio do quadro (93 px para 30: sobra 1 px, de um lado só)")
 
 	var chegou := await _levar_ate_a_regiao(painel, 20.0, "1b_na_regiao")
 	_checar(chegou, "segurando a temperatura dentro da região, ela chega no ponto")

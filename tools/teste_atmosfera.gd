@@ -276,10 +276,18 @@ func _testar_cena_do_mirante() -> void:
 	var exclamacao := player.get_node("ExclamacaoFoguete") as CanvasItem
 	var quando_pisou := -1.0
 	var quando_o_balao_pulou := -1.0
+	# As faixas pretas de cinema: na tela no "Uau..." e no pôr do sol.
+	var faixas_no_uau := false
+	var faixas_no_por_do_sol := true
 	var espera := 0.0
 	while espera < 40.0 and not (EstadoMundo.sol_se_pos and player.pode_se_mover):
 		await get_tree().process_frame
 		espera += get_process_delta_time()
+		var faixas = cena.get_node_or_null("FaixasDeCinema")
+		if Dialogic.current_timeline != null and Dialogic.current_timeline.resource_path.get_file() == "cacau_ve_foguete.dtl":
+			faixas_no_uau = faixas_no_uau or (faixas != null and faixas.entrada >= 1.0)
+		if atm.andamento_do_por_do_sol() > 0.1 and atm.andamento_do_por_do_sol() < 1.0:
+			faixas_no_por_do_sol = faixas_no_por_do_sol and faixas != null and faixas.entrada >= 1.0
 		if gatilho._disparado and quando_pisou < 0.0:
 			quando_pisou = espera
 		if exclamacao.visible and quando_o_balao_pulou < 0.0:
@@ -347,6 +355,10 @@ func _testar_cena_do_mirante() -> void:
 	_checar(falas_a_direita, "nas falas da cena o retrato e o nome ficam do lado direito")
 	_checar(uau_so_com_o_retrato, "menos no \"Uau...\": ali só o retrato vai para a direita")
 	_checar(retrato == "cacau_superneutro", "a fala usa o retrato superneutro (%s)" % retrato)
+	_checar(faixas_no_uau and faixas_no_por_do_sol,
+		"as faixas pretas de cinema ficam na tela na fala e no pôr do sol (%s, %s)" % [faixas_no_uau, faixas_no_por_do_sol])
+	var faixas_no_fim = cena.get_node_or_null("FaixasDeCinema")
+	_checar(faixas_no_fim == null or faixas_no_fim.entrada < 0.05, "   e já saíram quando o controle volta")
 	_checar(player.pode_se_mover and not player.segurar_apos_o_foguete, "o controle voltou")
 	await _quadros(3)
 	_checar(hud.visible and cena.get_node_or_null("FadeTela") == null, "o HUD voltou e a cortina saiu")
@@ -459,6 +471,8 @@ func _testar_noite_no_patio() -> void:
 	# Os postes, enquanto a noite cai: apagados no começo, acesos antes do fim.
 	var postes_esperaram := true
 	var postes_acenderam := false
+	# As faixas pretas de cinema, a noite inteira.
+	var faixas_na_noite := true
 	var espera := 0.0
 	while espera < 5.0 and atm.pode_anoitecer():
 		await get_tree().process_frame
@@ -474,6 +488,9 @@ func _testar_noite_no_patio() -> void:
 			break
 		parada = parada and not player.pode_se_mover
 		hud_sumiu = hud_sumiu or not hud.visible
+		if espera > 1.0:
+			var faixas = cena.get_node_or_null("FaixasDeCinema")
+			faixas_na_noite = faixas_na_noite and faixas != null and faixas.entrada >= 1.0
 		fogo_aceso = fogo_aceso and retorta._acesa and not retorta._carbono_pronto and porta_na_boca.visible
 		var cortina := cena.get_node_or_null("FadeTela")
 		if cortina != null and (cortina.get_child(0) as ColorRect).visible:
@@ -488,6 +505,7 @@ func _testar_noite_no_patio() -> void:
 	_checar(postes_esperaram and postes_acenderam,
 		"os postes ficaram apagados no começo da noite caindo e acenderam antes de ela terminar")
 	_checar(parada and hud_sumiu, "ela ficou parada e o HUD saiu de cena")
+	_checar(faixas_na_noite, "   com as faixas pretas de cinema na tela a noite inteira")
 	_checar(lua_subindo, "a lua subiu de trás da serra, já acesa")
 	_checar(not tela_apagou, "sem tela preta")
 	_checar(atm.momento == Atmosfera.Momento.NOITE and atm.perfil_atual() == atm.noite
@@ -502,6 +520,7 @@ func _testar_noite_no_patio() -> void:
 	_checar(not retorta._acesa and retorta._carbono_pronto, "a brasa apagou e o carvão saiu, já de noite")
 	_checar(player.pode_se_mover and hud.visible and cena.get_node_or_null("FadeTela") == null,
 		"o controle e o HUD voltaram")
+	_checar(cena.get_node_or_null("FaixasDeCinema") == null, "   e as faixas de cinema saíram")
 	# (O carvão do teste não fica anotado para os casos seguintes.)
 	retorta._carbono_pronto = false
 	retorta._madeiras_no_forno = no_forno

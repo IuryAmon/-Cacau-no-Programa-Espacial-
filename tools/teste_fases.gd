@@ -289,6 +289,12 @@ func _testar_fase3() -> void:
 	_checar(Progresso.conquistou_celula("S") or f.get_node_or_null("CelulaS") != null,
 		"celula S espera atras do corredor eletrificado")
 
+	# O fosforo saiu daqui: ele vem da fase da nave (o simulador do foguete).
+	f.get_node("AlaOeste/MesaGerador").resolvido.emit()
+	await get_tree().process_frame
+	_checar(f.get_node_or_null("CelulaP") == null,
+		"o gerador da ala oeste nao solta mais a celula P (o fosforo vem do simulador)")
+
 	await _fechar(f)
 
 

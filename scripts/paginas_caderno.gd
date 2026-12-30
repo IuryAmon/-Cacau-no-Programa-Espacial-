@@ -74,9 +74,9 @@ extends RefCounted
 #
 #   "atomo"          O Átomo (4 a 9): o puzzle do hidrogênio, no world1
 #   "eletrosfera"    Eletrosfera (10 e 11): o puzzle do oxigênio, no world1
-#   "balanceamento"  Balanceamento (12 a 15): o puzzle do foguete, no world1
-#   "gases"          Os Gases (16 e 17): o compressor da fase do nitrogênio
-#   "destilacao"     Destilação (18 e 19): a coluna de destilação (a
+#   "balanceamento"  Balanceamento (12 a 17): o puzzle do foguete, no world1
+#   "gases"          Os Gases (18 e 19): o compressor da fase do nitrogênio
+#   "destilacao"     Destilação (20 a 23): a coluna de destilação (a
 #                    explicação dela e a abertura do puzzle da amostra)
 #
 # Uma nota também pode ser uma folha solta no mapa, para pegar com o E
@@ -105,7 +105,7 @@ const PAGINAS := [
 		{
 			"tipo": "rosto",
 			"linhas": ["Caderno de", "Anotações"],
-			"rotulo_nome": "nome:",
+			"rotulo_nome": "nome",
 			"nome": "Cacau",
 		},
 	],
@@ -115,7 +115,7 @@ const PAGINAS := [
 		{
 			"tipo": "epigrafe",
 			"texto": "“Equipado com seus cinco sentidos, o ser humano explora o universo ao seu redor e chama essa aventura de ciência.”",
-			"autoria": ["— Edwin Hubble"],
+			"autoria": ["Edwin Hubble"],
 		},
 		{},
 	],
@@ -206,10 +206,10 @@ const PAGINAS := [
 			"icones": ARTE_PARTICULAS,
 			"pedacos": PARTICULAS,
 			"itens": [
-				{"formula": "Z = 1", "texto": "O número de cima da caixa: *1 próton* {próton}."},
+				{"formula": "Z = 1", "texto": "*1 próton* {próton}, como diz a caixa."},
 				{"formula": "A = 1,008 ≈ 1", "texto": "A massa, arredondada para o inteiro mais perto."},
-				{"formula": "n = A - Z = 0", "texto": "O que sobra são os *nêutrons* {nêutron}: nenhum."},
-				{"formula": "e = p = 1", "texto": "Átomo neutro: *1 elétron* {elétron}."},
+				{"formula": "n = A - Z = 0", "texto": "Não sobra nenhum *nêutron* {nêutron}."},
+				{"formula": "e = p = 1", "texto": "*1 elétron* {elétron}, porque é neutro."},
 			],
 		},
 	],
@@ -240,51 +240,23 @@ const PAGINAS := [
 			"itens": [
 				{"formula": "K ≤ 2", "texto": "Na *camada K*, a de dentro, só cabem *2 elétrons* {elétron}. Ela enche primeiro."},
 				{"formula": "L ≤ 8", "texto": "O que sobra vai para a *camada L*, que tem lugar para *8*."},
-				{"formula": "8 = 2 + 6", "texto": "Oxigênio: Z = 8, então *8 elétrons* {elétron}. A K fica com 2 e a L, com 6."},
+				{"formula": "8 = 2 + 6", "texto": "O oxigênio tem Z = 8, então são *8 elétrons* {elétron}, 2 na K e 6 na L."},
 			],
 		},
 	],
 	[
-		# O balanceamento (o puzzle do foguete): por que balancear e o passo a
-		# passo do Dr. Chico.
+		# O balanceamento (o puzzle do foguete): o que é balancear e as duas
+		# partes de um termo da equação (a que a pessoa muda e a que não muda).
 		{
 			"tipo": "blocos",
 			"titulo": "Balanceamento",
 			"blocos": [
-				{"texto": "“Na natureza nada se cria, nada se perde, tudo se transforma.”", "cor": "fraca"},
-				{"texto": "— Lavoisier", "cor": "fraca", "alinhar": "direita"},
-				{"espaco": 4},
+				{"texto": "Numa reação, nenhum átomo some e nenhum aparece do nada. Eles só *trocam de lugar*."},
+				{"espaco": 10},
 				{"desenho": "equacao", "termos": [["2", "H₂"], "+", ["", "O₂"], "→", ["2", "H₂O"]],
 					"lados": ["reagentes", "produtos"]},
-				{"texto": "Os mesmos átomos antes e depois: *4 H* e *2 O*."},
-			],
-		},
-		{
-			"tipo": "passos",
-			"titulo": "Passo a Passo",
-			"passos": [
-				"Ponha *uma molécula de cada* substância.",
-				"Conte os átomos de cada elemento nos *dois lados*.",
-				"Onde um elemento estiver em *menor quantidade*, ponha mais uma molécula que tenha ele.",
-				"Repita até *todos* os elementos ficarem iguais.",
-			],
-		},
-	],
-	[
-		# Continua o balanceamento: o exemplo da queima do hidrogênio, passo a
-		# passo, e as duas partes de um termo da equação.
-		{
-			"tipo": "blocos",
-			"titulo": "Exemplo",
-			"blocos": [
-				{"formula": "H₂ + O₂ → H₂O"},
-				{"texto": "Oxigênio: 2 e *1*. Falta nos produtos: *mais uma H₂O*."},
-				{"espaco": 6},
-				{"formula": "H₂ + O₂ → 2 H₂O"},
-				{"texto": "Hidrogênio: *2* e 4. Falta nos reagentes: *mais uma H₂*."},
-				{"espaco": 6},
-				{"formula": "2 H₂ + O₂ → 2 H₂O"},
-				{"texto": "H: 4 e 4. O: 2 e 2. *Balanceada!*"},
+				{"espaco": 4},
+				{"texto": "Antes e depois há os mesmos átomos, *4 H* e *2 O*. Acertar isso é *balancear*."},
 			],
 		},
 		{
@@ -297,39 +269,112 @@ const PAGINAS := [
 					]},
 				{"desenho": "moleculas", "formula": "H₂O", "quantas": 2},
 				{"espaco": 4},
-				{"texto": "O *coeficiente* conta as moléculas: é ele que você muda."},
+				{"texto": "O *coeficiente* conta as moléculas. É ele que você muda."},
 				{"texto": "O *índice* conta os átomos da molécula e *nunca muda*."},
-				{"texto": "Use os *menores números inteiros*: 2, 1 e 2, e não 4, 2 e 4."},
 			],
 		},
 	],
 	[
-		# Os gases (o compressor da fase do nitrogênio).
+		# O passo a passo do Dr. Chico, cada passo com a tela do computador do
+		# jeito que ela fica nele: a queima do hidrogênio, balanceada ali mesmo.
+		{
+			"tipo": "blocos",
+			"titulo": "Passo a Passo",
+			"blocos": [
+				{"passo": 1, "texto": "Ponha *uma molécula de cada* substância."},
+				{"espaco": 8},
+				{"desenho": "balanceamento", "coeficientes": [1, 1, 1], "apertadas": [0, 1, 2]},
+				{"espaco": 4},
+				{"texto": "A seta de cima põe uma molécula, e a de baixo tira.", "cor": "fraca"},
+			],
+		},
+		{
+			"tipo": "blocos",
+			"blocos": [
+				{"passo": 2, "texto": "Conte os átomos de cada elemento nos *dois lados*."},
+				{"espaco": 8},
+				{"desenho": "balanceamento", "coeficientes": [1, 1, 1], "contagem": true},
+				{"espaco": 4},
+				{"texto": "O oxigênio não bate, são *2* nos reagentes e *1* nos produtos."},
+			],
+		},
+	],
+	[
+		{
+			"tipo": "blocos",
+			"blocos": [
+				{"passo": 3, "texto": "Onde um elemento estiver em *menor quantidade*, ponha mais uma molécula que tenha ele."},
+				{"espaco": 8},
+				{"desenho": "balanceamento", "coeficientes": [1, 1, 2], "apertadas": [2], "contagem": true},
+				{"espaco": 4},
+				{"texto": "Faltava oxigênio nos produtos, então entra *mais uma H₂O*."},
+			],
+		},
+		{
+			"tipo": "blocos",
+			"blocos": [
+				{"passo": 4, "texto": "Repita até *todos* os elementos ficarem iguais."},
+				{"espaco": 8},
+				{"desenho": "balanceamento", "coeficientes": [2, 1, 2], "apertadas": [0], "contagem": true},
+				{"espaco": 4},
+				{"texto": "Faltava hidrogênio nos reagentes, então entra *mais uma H₂*. Tudo igual, *balanceada!*"},
+			],
+		},
+	],
+	[
+		# Os gases (o compressor da fase do nitrogênio): à esquerda, o êmbolo
+		# descendo; à direita, o que o calor e o frio fazem, na ordem em que
+		# acontecem no compressor, cada coisa com o cilindro desenhado ao lado.
 		{
 			"tipo": "blocos",
 			"titulo": "Os Gases",
 			"blocos": [
-				# A tabelinha embaixo: [o da esquerda, o nome da linha, o da direita].
-				{"desenho": "embolos", "legendas": [["grande", "volume", "pequeno"],
-					["baixa", "pressão", "alta"]]},
-				{"texto": "As mesmas moléculas, com menos espaço, batem mais nas paredes."},
+				# Embaixo de cada cilindro, as linhas dele.
+				{"desenho": "embolos", "legendas": [["volume *maior*", "pressão *menor*"],
+					["volume *menor*", "pressão *maior*"]]},
+				{"espaco": 6},
+				{"texto": "Com menos espaço, as mesmas moléculas batem mais nas paredes."},
 			],
 		},
 		{
-			"tipo": "propriedades",
-			"itens": [
-				{"formula": "V↓  P↑", "texto": "Desceu o êmbolo: o *volume* diminui e a *pressão* sobe."},
-				{"formula": "comprimir → calor", "texto": "Apertar o gás *esquenta* ele: as moléculas correm mais."},
-				{"formula": "frio → líquido", "texto": "No frio, elas ficam lentas e a pressão cai. Bem frio e apertado, o ar vira *líquido*."},
+			"tipo": "blocos",
+			"blocos": [
+				{"desenho": "cilindro", "gas": 0.5, "calor": true,
+					"ao_lado": "Apertar o gás *esquenta* ele, e as moléculas correm mais."},
+				{"desenho": "cilindro", "gas": 0.5, "neve": true,
+					"ao_lado": "No *frio*, elas ficam lentas e a pressão *cai*."},
+				{"desenho": "cilindro", "gas": 0.5, "neve": true, "liquido": 0.22,
+					"ao_lado": "Bem frio e apertado, o ar vira *líquido*."},
 			],
 		},
 	],
 	[
-		# A destilação (a coluna da fase do nitrogênio): os pontos de ebulição
-		# dos gases do ar, nos números da própria coluna.
+		# A destilação: a coluna da fase do nitrogênio, a mesma do jogo, com o
+		# número de cada etapa no desenho e, ao lado, o que acontece em cada
+		# uma, na ordem da explicação do Dr. Chico (timelines/cientista_destilador.dtl).
 		{
 			"tipo": "blocos",
 			"titulo": "Destilação",
+			"blocos": [
+				{"desenho": "coluna"},
+			],
+		},
+		{
+			"tipo": "passos",
+			"passos": [
+				"O calor entra pelo *fundo* e faz o ar líquido ferver.",
+				"O *vapor* sobe rico em *nitrogênio*, que ferve mais fácil.",
+				"Em cada *bandeja*, ele vira líquido e ferve de novo, com mais nitrogênio.",
+				"O *resfriador* faz o vapor do topo virar líquido, quase só nitrogênio.",
+			],
+		},
+	],
+	[
+		# Continua a destilação: os pontos de ebulição dos gases do ar, nos
+		# números da própria coluna, e como fazer a coluna separar o
+		# nitrogênio no puzzle da amostra (timelines/cientista_destilacao.dtl).
+		{
+			"tipo": "blocos",
 			"blocos": [
 				{"desenho": "termometro", "de": -201.0, "ate": -181.0, "nivel": -194.0,
 					"marcas": [
@@ -342,11 +387,11 @@ const PAGINAS := [
 			],
 		},
 		{
-			"tipo": "propriedades",
-			"itens": [
-				{"formula": "ebulição", "texto": "O *ponto de ebulição* é a temperatura em que o líquido ferve."},
-				{"formula": "evaporar", "texto": "Acontece antes de ferver, só na superfície: é a roupa no varal."},
-				{"formula": "N₂ evapora antes", "texto": "O ponto dele é o mais *baixo*: o vapor sobe rico em *nitrogênio*, e o *oxigênio* fica no fundo."},
+			"tipo": "passos",
+			"passos": [
+				"Esquente o *fundo* até a mistura ferver, a uns -194 °C.",
+				"Espere o *nitrogênio* subir até o topo.",
+				"Não passe de *-183 °C*, senão o *oxigênio* ferve e sobe junto.",
 			],
 		},
 	],
@@ -360,9 +405,9 @@ const PAGINAS := [
 const NOTAS := {
 	"atomo": {"titulo": "O Átomo", "paginas": [2, 3, 4]},
 	"eletrosfera": {"titulo": "Eletrosfera", "paginas": [5]},
-	"balanceamento": {"titulo": "Balanceamento", "paginas": [6, 7]},
-	"gases": {"titulo": "Os Gases", "paginas": [8]},
-	"destilacao": {"titulo": "Destilação", "paginas": [9]},
+	"balanceamento": {"titulo": "Balanceamento", "paginas": [6, 7, 8]},
+	"gases": {"titulo": "Os Gases", "paginas": [9]},
+	"destilacao": {"titulo": "Destilação", "paginas": [10, 11]},
 }
 
 ## O caderno inteiro: as PAGINAS. O teste_caderno põe folhas a mais aqui para

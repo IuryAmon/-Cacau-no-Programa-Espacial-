@@ -46,10 +46,21 @@ func _ready() -> void:
 	# (PortaSimulador com "recebe_chegada"), que faz a animação de saída.
 	if SimuladorEstado.voltando:
 		_reposicionar_apos_simulador()
-		FadeTela.clarear_na_chegada(_raiz_da_cena(), duracao_clarear)
+		_chegar_do_simulador()
 
 
 # --- VOLTA DO SIMULADOR ---
+## A tela clareia e, se ela venceu a carga principal, a amostra de fósforo
+## entra na mochila pela ficha de coleta: o fosfato que sobrou no reator de
+## titulação do foguete (ver simulador_lua.gd).
+func _chegar_do_simulador() -> void:
+	await FadeTela.clarear_na_chegada(_raiz_da_cena(), duracao_clarear)
+	if not SimuladorEstado.fosforo_pendente:
+		return
+	SimuladorEstado.fosforo_pendente = false
+	if not Progresso.conquistou_celula("P"):
+		AmostraChonps.coletar("P")
+
 func _reposicionar_apos_simulador() -> void:
 	SimuladorEstado.voltando = false
 	_bloqueado_ate = _agora() + carencia_ao_voltar

@@ -95,6 +95,9 @@ const PAPEL := Color8(0xe7, 0xd5, 0xb3)
 ## algarismo comum numa letra menor, um pouco abaixo da linha (ver
 ## _separar_indices).
 const PRIMEIRO_INDICE := 0x2080
+## Nos textos, o espaço que não quebra a linha ("-194 °C"): ver
+## _quebrar_com_icones.
+const ESPACO_INSEPARAVEL := " "
 
 ## Nos "blocos": a folga entre um bloco e o seguinte.
 const FOLGA_ENTRE_BLOCOS := 16.0
@@ -114,10 +117,51 @@ const PASSO_DO_NUCLEO := 8.5
 ## Cada partícula do núcleo vai girada deste ângulo em relação à anterior (o
 ## ângulo de ouro: o cacho fica redondo e sem buracos).
 const ANGULO_DE_OURO := 2.39996
-## Os átomos das moléculas desenhadas: hidrogênio pequeno e claro, oxigênio
-## maior e na cor das fórmulas.
-const RAIO_H := 7.0
-const RAIO_O := 10.0
+## Os átomos das moléculas do balanceamento: as esferas da folha de moléculas
+## dos puzzles (FolhaMoleculas), com o brilho no alto à esquerda e a sombra em
+## meia-lua embaixo à direita. O hidrogênio é pequeno e claro (no puzzle,
+## verde-limão, aqui ocre) e o oxigênio, maior e avermelhado (no puzzle,
+## azul). Estas cores, as da seta e o fundo da tela são as únicas fora das
+## quatro tintas, e só no balanceamento (o teste_caderno confere).
+const RAIO_H := 10.0
+const RAIO_O := 16.0
+## [base, brilho, sombra] de cada átomo, a ordem da FolhaMoleculas.
+const CORES_H: Array[Color] = [Color8(0xd6, 0xa2, 0x4e), Color8(0xf6, 0xe2, 0xa8), Color8(0x9c, 0x6a, 0x2e)]
+const CORES_O: Array[Color] = [Color8(0x8e, 0x3b, 0x2c), Color8(0xcf, 0x7d, 0x5f), Color8(0x55, 0x22, 0x18)]
+## Onde ficam o miolo e o brilho na esfera, medidos no oxigênio da folha (em
+## frações do raio): o miolo é um disco quase do tamanho dela, puxado para o
+## alto à esquerda (o que sobra embaixo à direita é a sombra), e o brilho, um
+## disco pequeno no alto à esquerda.
+const MIOLO_DA_ESFERA := Vector3(-0.1, -0.14, 0.88)
+const BRILHO_DA_ESFERA := Vector3(-0.33, -0.45, 0.36)
+## A seta do puzzle (os triângulos de pôr e tirar molécula), em pixel art: a
+## de tirar, apontando para baixo; a de pôr é ela de ponta-cabeça. "#" é o
+## contorno, "o" a beira e "+" o miolo, como no amarelo e laranja do puzzle.
+const SETA_DO_PUZZLE := [
+	".###############.",
+	"#################",
+	".#ooo+++++++ooo#.",
+	"..#ooo+++++ooo#..",
+	"...#oo+++++oo#...",
+	"....#oo+++oo#....",
+	".....#o+++o#.....",
+	"......#o+o#......",
+	".......#o#.......",
+	"........#........",
+]
+## As cores da seta que a pessoa aperta naquele passo (cheia, laranja e ouro
+## como no puzzle) e das outras (só o contorno, fraco).
+const CORES_SETA_APERTADA := {"#": Color8(0x6b, 0x2a, 0x1c), "o": Color8(0xc0, 0x5e, 0x34),
+	"+": Color8(0xe8, 0xa6, 0x4c)}
+const CORES_SETA_SOLTA := {"#": Color8(0xb0, 0x95, 0x76)}
+## Na tela do balanceamento desenhada: a folga entre os pedaços da equação e,
+## de cima para baixo, entre as linhas (contagem, equação, setas e moléculas).
+const FOLGA_NA_EQUACAO := 14.0
+const FOLGA_NA_TELA := 10.0
+## A moldura da tela desenhada: a folga até o que vai dentro dela e o fundo,
+## um pouco mais escuro que o papel.
+const MARGEM_DA_TELA := Vector2(10, 10)
+const FUNDO_DA_TELA := Color8(0xdc, 0xc6, 0x9e)
 ## O cilindro do compressor (por dentro) e o êmbolo.
 const CILINDRO := Vector2(96, 168)
 const GROSSURA_DO_EMBOLO := 10.0
@@ -126,7 +170,64 @@ const GROSSURA_DO_EMBOLO := 10.0
 const MOLECULAS_NO_CILINDRO := [Vector2(0.1, 0.12), Vector2(0.48, 0.05), Vector2(0.86, 0.2),
 	Vector2(0.28, 0.42), Vector2(0.66, 0.36), Vector2(0.95, 0.62), Vector2(0.06, 0.78),
 	Vector2(0.45, 0.72), Vector2(0.78, 0.95)]
+## Cada molécula do ar no cilindro é um disco na cor das fórmulas.
 const RAIO_MOLECULA_DO_AR := 4.0
+## O cilindro pequeno, que vai ao lado de um texto (ver _desenho_cilindro).
+const CILINDRO_PEQUENO := Vector2(72, 88)
+## No cilindro pequeno vão menos moléculas, para elas não virarem um bolo.
+const MOLECULAS_NO_CILINDRO_PEQUENO := [Vector2(0.08, 0.1), Vector2(0.55, 0.0), Vector2(0.95, 0.3),
+	Vector2(0.3, 0.55), Vector2(0.78, 0.8), Vector2(0.02, 0.95)]
+## O ar que virou líquido no fundo do cilindro: as moléculas juntinhas, uma
+## fileira em cima da outra, a esta distância uma da outra.
+const PASSO_NO_LIQUIDO := 12.0
+## A tona de um líquido: uma ondinha de dois pixels, repetida na largura dele.
+const ONDA_DO_LIQUIDO := ["..####..", "##....##"]
+## O calor subindo (uma onda) e o frio do resfriador (o floco), em pixel art.
+const ONDA_DE_CALOR := [".#", "#.", "#.", ".#", ".#", "#.", "#.", ".#", ".#", "#.", "#.", ".#"]
+const FLOCO_DE_NEVE := [
+	"....#....",
+	".#.###.#.",
+	"..#.#.#..",
+	".#.###.#.",
+	"#########",
+	".#.###.#.",
+	"..#.#.#..",
+	".#.###.#.",
+	"....#....",
+]
+## A coluna de destilação da fase do nitrogênio (ver _desenho_coluna), na
+## proporção da arte do mapa ("coluna de destilação.png"): a meia largura
+## por dentro, a altura do chão ao começo da cúpula e a da cúpula; a altura da
+## bandeja de baixo e a distância de uma bandeja à outra; a fenda por onde o
+## vapor passa, a borda que segura o líquido na ponta da bandeja e os pés.
+const MEIA_COLUNA := 70.0
+const ALTURA_DA_COLUNA := 272.0
+const ALTURA_DA_CUPULA := 48.0
+const PRIMEIRA_BANDEJA := 64.0
+const ENTRE_BANDEJAS := 56.0
+const FENDA := 24.0
+const BORDA_DA_BANDEJA := 8.0
+const PE_DA_COLUNA := Vector2(10, 8)
+## Os átomos das moléculas do ar na coluna: cada N₂ e cada O₂ são dois
+## círculos chapados, com contorno na tinta (o nitrogênio no papel, o
+## oxigênio na cor das fórmulas).
+const RAIO_NA_COLUNA := 6.0
+## O líquido de cada andar, do fundo para o topo (true = O₂, false = N₂): no
+## fundo, duas fileiras, quase só oxigênio; em cada bandeja, uma fileira com
+## menos oxigênio que a de baixo. No topo, só nitrogênio.
+const LIQUIDO_NO_FUNDO := [[true, true, false, true, true], [true, false, true, true]]
+const LIQUIDO_NAS_BANDEJAS := [[true, false, true], [false, true, false], [false, false, false],
+	[false, false, false]]
+## A setinha do vapor subindo pela fenda.
+const SETINHA := ["..#..", ".###.", "#.#.#", "..#..", "..#..", "..#.."]
+## A gota que pinga do resfriador.
+const GOTA := ["..#..", ".###.", "#####", "#####", ".###."]
+## O raio da bolinha com o número de cada etapa, no desenho.
+const RAIO_DO_NUMERO := 13.0
+## Num bloco com um desenho e um texto ao lado ("ao_lado"): a largura da
+## coluna do desenho e a folga até o texto.
+const COLUNA_AO_LADO := 116.0
+const FOLGA_AO_LADO := 14.0
 ## O termômetro: do bulbo até o topo da escala, e a largura do tubo.
 const ALTURA_DO_TERMOMETRO := 320.0
 const LARGURA_DO_TUBO := 14.0
@@ -481,7 +582,9 @@ func _quebrar_com_icones(texto: String, largura: float) -> Array:
 	var espaco := _largura(" ", TAM_TEXTO)
 	var destaque := false
 	for palavra in texto.split(" ", false):
-		var pedacos := _pedacos_da_palavra(palavra, destaque)
+		# O espaço inseparável ( , que a fonte não tem) segura duas
+		# palavras juntas na linha e vira espaço comum no papel.
+		var pedacos := _pedacos_da_palavra(palavra.replace(ESPACO_INSEPARAVEL, " "), destaque)
 		var largura_da_palavra := _largura_dos_pedacos(pedacos)
 		if not linha.is_empty() and ocupado + espaco + largura_da_palavra > largura:
 			linhas.append(linha)
@@ -580,6 +683,11 @@ func _por_linha(itens: Array, linha: Array, pos: Vector2, arte: Texture2D) -> fl
 ##                           "alinhar": "esquerda" ou "direita"
 ##   {"formula": ...}        uma fórmula, na letra e na cor das propriedades
 ##   {"desenho": nome, ...}  um dos desenhos feitos aqui (ver _desenho())
+##   {"desenho", "ao_lado"}  o desenho numa coluna à esquerda e o texto do
+##                           "ao_lado" à direita dele
+##   {"passo": n, "texto"}   um passo numerado, como nos "passos": o número
+##                           grande à esquerda e o texto ao lado, da largura
+##                           da área
 ##   {"espaco": px}          mais folga até o próximo bloco
 func _montar_blocos(area: Rect2) -> Array:
 	var itens: Array = []
@@ -596,11 +704,39 @@ func _montar_blocos(area: Rect2) -> Array:
 		primeiro = false
 		var parte: Array = []
 		# O desenho primeiro: alguns têm "formula" (a da molécula desenhada).
-		if bloco.has("desenho"):
+		if bloco.has("desenho") and bloco.has("ao_lado"):
+			# O desenho no meio da coluna da esquerda e o texto à direita dele,
+			# os dois centrados na altura um do outro.
+			var desenho := _desenho(bloco)
+			var caixa := _caixa_de(desenho)
+			var x_texto := COLUNA_AO_LADO + FOLGA_AO_LADO
+			var linhas := _quebrar_com_icones(String(bloco["ao_lado"]), largura - x_texto)
+			var altura_texto := FONTE.get_ascent(TAM_TEXTO) + ENTRELINHA * (linhas.size() - 1) \
+				+ FONTE.get_descent(TAM_TEXTO)
+			var altura := maxf(caixa.size.y, altura_texto)
+			_mover(desenho, Vector2(roundf(COLUNA_AO_LADO * 0.5 - caixa.get_center().x),
+				roundf(y + (altura - caixa.size.y) * 0.5 - caixa.position.y)))
+			parte.append_array(desenho)
+			var base := roundf(y + (altura - altura_texto) * 0.5 + FONTE.get_ascent(TAM_TEXTO))
+			for i in linhas.size():
+				_por_linha(parte, linhas[i], Vector2(x_texto, base + ENTRELINHA * i), icones)
+			y += altura
+		elif bloco.has("desenho"):
 			parte = _desenho(bloco)
 			var caixa := _caixa_de(parte)
 			_mover(parte, Vector2(roundf(largura * 0.5 - caixa.get_center().x), roundf(y - caixa.position.y)))
 			y += caixa.size.y
+		elif bloco.has("passo"):
+			# O número e a primeira linha do texto na mesma linha de base.
+			var numero_do_passo := str(bloco["passo"])
+			var x := _largura(numero_do_passo, TAM_FORMULA) + FOLGA_NUMERO
+			var base := y + FONTE.get_ascent(TAM_FORMULA)
+			parte.append({"texto": numero_do_passo, "tam": TAM_FORMULA, "cor": TINTA_TITULO,
+				"pos": Vector2(0, base)})
+			var linhas := _quebrar_com_icones(String(bloco.get("texto", "")), largura - x)
+			for i in linhas.size():
+				_por_linha(parte, linhas[i], Vector2(x, base + ENTRELINHA * i), icones)
+			y = base + ENTRELINHA * (linhas.size() - 1) + FONTE.get_descent(TAM_TEXTO)
 		elif bloco.has("texto"):
 			var linhas := _quebrar_com_icones(String(bloco["texto"]), largura)
 			var alinhar := String(bloco.get("alinhar", "meio"))
@@ -668,7 +804,10 @@ func _montar_passos(area: Rect2) -> Array:
 ##   "equacao"          a equação com as moléculas embaixo de cada termo
 ##   "moleculas"        "quantas" moléculas da "formula", lado a lado
 ##   "formula_anotada"  uma fórmula grande com o nome das partes dela
+##   "balanceamento"    a tela do balanceamento do puzzle do foguete
 ##   "embolos"          o gás no cilindro, com muito e com pouco volume
+##   "cilindro"         um cilindro pequeno do compressor (quente, frio...)
+##   "coluna"           a coluna de destilação do jogo, com as etapas
 ##   "termometro"       um termômetro com as temperaturas marcadas
 func _desenho(bloco: Dictionary) -> Array:
 	match String(bloco["desenho"]):
@@ -676,6 +815,12 @@ func _desenho(bloco: Dictionary) -> Array:
 			return _desenho_atomo(bloco)
 		"equacao":
 			return _desenho_equacao(bloco)
+		"balanceamento":
+			return _desenho_balanceamento(bloco)
+		"cilindro":
+			return _desenho_cilindro(bloco)
+		"coluna":
+			return _desenho_coluna()
 		"moleculas":
 			return _desenho_moleculas(String(bloco.get("formula", "")), int(bloco.get("quantas", 1)),
 				Vector2.ZERO)
@@ -844,44 +989,228 @@ func _desenho_atomo(bloco: Dictionary) -> Array:
 	return itens
 
 
-## Os átomos de uma molécula em volta do meio dela: [elemento, onde].
+## Os átomos de uma molécula em volta do meio dela: [elemento, onde], na ordem
+## de desenhar (quem vem depois fica na frente). As posições copiam as da
+## folha de moléculas: o H₂ e o O₂ na diagonal, com o de cima à direita na
+## frente; na água, o oxigênio entre o hidrogênio de trás (à direita) e o da
+## frente (embaixo, à esquerda).
 static func _atomos_da_molecula(formula: String) -> Array:
 	match formula:
 		"H₂":
-			return [["H", Vector2(-6, 0)], ["H", Vector2(6, 0)]]
+			return [["H", Vector2(-6, 5)], ["H", Vector2(6, -5)]]
 		"O₂":
-			return [["O", Vector2(-8, 0)], ["O", Vector2(8, 0)]]
+			return [["O", Vector2(-8, 7)], ["O", Vector2(8, -7)]]
 		"H₂O":
-			return [["O", Vector2(0, -3)], ["H", Vector2(-11, 5)], ["H", Vector2(11, 5)]]
+			return [["H", Vector2(15, 3)], ["O", Vector2(0, -4)], ["H", Vector2(-10, 7)]]
 	return []
 
 
-## "quantas" moléculas da fórmula lado a lado, com o meio do conjunto em
-## "centro". Cada átomo é um disco com contorno; os contornos vão todos antes
-## dos miolos, então os átomos de uma molécula se emendam num contorno só.
+## "quantas" moléculas da fórmula, com o meio do conjunto em "centro": em duas
+## colunas, como no puzzle (uma sozinha fica no meio).
 static func _desenho_moleculas(formula: String, quantas: int, centro: Vector2) -> Array:
 	var atomos := _atomos_da_molecula(formula)
 	if atomos.is_empty() or quantas <= 0:
 		return []
-	var esquerda := INF
-	var direita := -INF
-	for atomo in atomos:
-		var raio := RAIO_O if atomo[0] == "O" else RAIO_H
-		esquerda = minf(esquerda, atomo[1].x - raio)
-		direita = maxf(direita, atomo[1].x + raio)
-	var largura := direita - esquerda
-	var folga := 6.0
-	var inicio := centro.x - (largura * quantas + folga * (quantas - 1)) * 0.5 - esquerda
-	var contornos: Array = []
-	var miolos: Array = []
+	var caixa := _caixa_da_molecula(formula)
+	var folga := Vector2(8, 6)
+	var colunas := 1 if quantas == 1 else 2
+	var linhas := ceili(float(quantas) / colunas)
+	var grade := Vector2(caixa.size.x * colunas + folga.x * (colunas - 1),
+		caixa.size.y * linhas + folga.y * (linhas - 1))
+	var itens: Array = []
 	for m in quantas:
-		var meio := Vector2(roundf(inicio + m * (largura + folga)), centro.y)
+		var canto := centro - grade * 0.5 + Vector2(m % colunas, floori(float(m) / colunas)) \
+			* (caixa.size + folga)
+		var meio := (canto - caixa.position).round()
 		for atomo in atomos:
-			var raio := RAIO_O if atomo[0] == "O" else RAIO_H
-			contornos.append_array(_disco(meio + atomo[1], raio, TINTA))
-			miolos.append_array(_disco(meio + atomo[1], raio - TRACO,
-				TINTA_TITULO if atomo[0] == "O" else PAPEL))
-	return contornos + miolos
+			itens.append_array(_esfera(meio + atomo[1], RAIO_O if atomo[0] == "O" else RAIO_H,
+				CORES_O if atomo[0] == "O" else CORES_H))
+	return itens
+
+
+## Onde uma molécula tem tinta, em volta do meio dela.
+static func _caixa_da_molecula(formula: String) -> Rect2:
+	var atomos := _atomos_da_molecula(formula)
+	var caixa := Rect2()
+	for i in atomos.size():
+		var raio := RAIO_O if atomos[i][0] == "O" else RAIO_H
+		var dele := Rect2(atomos[i][1] - Vector2.ONE * raio, Vector2.ONE * raio * 2.0)
+		caixa = dele if i == 0 else caixa.merge(dele)
+	return caixa
+
+
+## Uma esfera em pixel art, como as da folha de moléculas: cada pixel (de
+## TRACO de lado) é do brilho, do miolo ou da sombra, conforme o disco em que
+## o meio dele cai (ver MIOLO_DA_ESFERA e BRILHO_DA_ESFERA). "cores" é [base,
+## brilho, sombra]. Cada fileira vai em pedaços da mesma cor.
+static func _esfera(centro: Vector2, raio: float, cores: Array[Color]) -> Array:
+	var itens: Array = []
+	var miolo := Vector2(MIOLO_DA_ESFERA.x, MIOLO_DA_ESFERA.y) * raio
+	var brilho := Vector2(BRILHO_DA_ESFERA.x, BRILHO_DA_ESFERA.y) * raio
+	var n := ceili(raio / TRACO)
+	for j in range(-n, n):
+		# A corrida de pixels da mesma cor que vem desde "inicio" (n + 1 =
+		# nenhuma); a coluna n, fora da esfera, fecha a última.
+		var inicio := n + 1
+		var cor_da_corrida := Color()
+		for i in range(-n, n + 1):
+			var cor := Color(0, 0, 0, 0)
+			var meio := Vector2(i + 0.5, j + 0.5) * TRACO
+			if i < n and meio.length() <= raio:
+				if meio.distance_to(brilho) <= BRILHO_DA_ESFERA.z * raio:
+					cor = cores[1]
+				elif meio.distance_to(miolo) <= MIOLO_DA_ESFERA.z * raio:
+					cor = cores[0]
+				else:
+					cor = cores[2]
+			if inicio <= n and cor != cor_da_corrida:
+				if cor_da_corrida.a > 0.0:
+					itens.append({"traco": Rect2(centro.x + inicio * TRACO, centro.y + j * TRACO,
+						(i - inicio) * TRACO, TRACO), "cor": cor_da_corrida})
+				inicio = n + 1
+			if inicio > n:
+				inicio = i
+				cor_da_corrida = cor
+	return itens
+
+
+## Um desenho em pixel art escrito em texto: cada linha do "mapa" é uma
+## fileira de pixels (de "px" de lado) e cada letra, a cor dela em "cores";
+## letra que não está lá fica em branco. "canto" é o canto de cima à esquerda;
+## "de_cabeca_para_baixo" lê as linhas de baixo para cima.
+static func _pixels(mapa: Array, canto: Vector2, cores: Dictionary,
+		de_cabeca_para_baixo: bool = false, px: float = TRACO) -> Array:
+	var itens: Array = []
+	for j in mapa.size():
+		var linha := String(mapa[mapa.size() - 1 - j if de_cabeca_para_baixo else j])
+		var i := 0
+		while i < linha.length():
+			var fim := i
+			while fim + 1 < linha.length() and linha[fim + 1] == linha[i]:
+				fim += 1
+			if cores.has(linha[i]):
+				itens.append({"traco": Rect2(canto.x + i * px, canto.y + j * px,
+					(fim - i + 1) * px, px), "cor": cores[linha[i]]})
+			i = fim + 1
+	return itens
+
+
+## O tamanho da SETA_DO_PUZZLE (px).
+static func _tamanho_da_seta() -> Vector2:
+	return Vector2(String(SETA_DO_PUZZLE[0]).length(), SETA_DO_PUZZLE.size()) * TRACO
+
+
+## A seta do puzzle com o meio em "centro": "pondo" = a de pôr molécula (para
+## cima); "apertada" = cheia, nas cores do puzzle (senão, só o contorno).
+static func _seta_do_puzzle(centro: Vector2, pondo: bool, apertada: bool) -> Array:
+	return _pixels(SETA_DO_PUZZLE, (centro - _tamanho_da_seta() * 0.5).round(),
+		CORES_SETA_APERTADA if apertada else CORES_SETA_SOLTA, pondo)
+
+
+## A tela do balanceamento do puzzle do foguete, no caderno. De cima para
+## baixo, como no computador: a contagem dos átomos de cada lado, a equação
+## e, embaixo de cada termo dela, a seta de pôr molécula, as moléculas e a
+## seta de tirar.
+##   "coeficientes"  [H₂, O₂, H₂O]
+##   "apertadas"     os termos (0 = H₂, 1 = O₂, 2 = H₂O) em que a pessoa aperta
+##                   a seta de pôr molécula neste passo: essas vão cheias, nas
+##                   cores do puzzle, e as outras só no contorno
+##   "contagem"      true = a contagem dos átomos no alto ("reagentes" e
+##                   "produtos", e embaixo "H = 2  O = 2"); o elemento que não
+##                   bate nos dois lados vai na cor das fórmulas
+func _desenho_balanceamento(bloco: Dictionary) -> Array:
+	var itens: Array = []
+	var formulas := ["H₂", "O₂", "H₂O"]
+	var coeficientes: Array = bloco.get("coeficientes", [1, 1, 1])
+	var apertadas: Array = bloco.get("apertadas", [])
+
+	# A equação, um pedaço depois do outro, com o meio em x = 0.
+	var pedacos: Array = []
+	for i in 3:
+		pedacos.append("%d %s" % [int(coeficientes[i]), formulas[i]])
+		if i < 2:
+			pedacos.append("+" if i == 0 else "→")
+	var larguras: Array[float] = []
+	var total := FOLGA_NA_EQUACAO * (pedacos.size() - 1)
+	for pedaco: String in pedacos:
+		larguras.append(_largura(pedaco, TAM_FORMULA))
+		total += larguras[-1]
+	var x := -total * 0.5
+	var y := 0.0
+	var colunas: Array = []
+	var ponta_direita := total * 0.5
+
+	if bloco.get("contagem", false):
+		var h := [2 * int(coeficientes[0]), 2 * int(coeficientes[2])]
+		var o := [2 * int(coeficientes[1]), int(coeficientes[2])]
+		# Os lados: a coluna dos reagentes vai do H₂ ao O₂, a dos produtos é a da água.
+		var meio_reagentes := x + (larguras[0] + FOLGA_NA_EQUACAO + larguras[1] + FOLGA_NA_EQUACAO \
+			+ larguras[2]) * 0.5
+		var meio_produtos := ponta_direita - larguras[4] * 0.5
+		var base_nome := FONTE.get_ascent(TAM_TEXTO)
+		var base_conta := base_nome + ENTRELINHA
+		for lado in 2:
+			var nome := "reagentes" if lado == 0 else "produtos"
+			var conta := ["H = %d" % h[lado], "    ", "O = %d" % o[lado]]
+			var largura_conta := _largura("".join(conta), TAM_TEXTO)
+			var meio := meio_reagentes if lado == 0 else \
+				minf(meio_produtos, ponta_direita - largura_conta * 0.5)
+			itens.append({"texto": nome, "tam": TAM_TEXTO, "cor": TINTA_FRACA,
+				"pos": Vector2(roundf(meio - _largura(nome, TAM_TEXTO) * 0.5), base_nome)})
+			var xc := roundf(meio - largura_conta * 0.5)
+			for k in [0, 2]:
+				var bate: bool = (h[0] == h[1]) if k == 0 else (o[0] == o[1])
+				itens.append({"texto": conta[k], "tam": TAM_TEXTO, "pos": Vector2(xc, base_conta),
+					"cor": TINTA if bate else TINTA_TITULO})
+				xc += _largura(conta[k] + conta[1], TAM_TEXTO)
+		y = base_conta + FONTE.get_descent(TAM_TEXTO) + FOLGA_NA_TELA * 1.4
+
+	var base_equacao := y + FONTE.get_ascent(TAM_FORMULA)
+	# Os sinais (o "+" e a seta) se repetem entre as moléculas, como no puzzle.
+	var sinais: Array = []
+	for i in pedacos.size():
+		itens.append({"texto": pedacos[i], "tam": TAM_FORMULA, "cor": TINTA_TITULO,
+			"pos": Vector2(roundf(x), base_equacao)})
+		if i % 2 == 0:
+			colunas.append(roundf(x + larguras[i] * 0.5))
+		else:
+			sinais.append([pedacos[i], x + larguras[i] * 0.5])
+		x += larguras[i] + FOLGA_NA_EQUACAO
+	# O índice desce abaixo da linha: as setas começam depois dele.
+	y = base_equacao + FONTE.get_descent(TAM_FORMULA) + FOLGA_NA_TELA
+
+	var seta := _tamanho_da_seta()
+	var altura_moleculas := 0.0
+	for formula in formulas:
+		altura_moleculas = maxf(altura_moleculas, _caixa_da_molecula(formula).size.y)
+	var meio_setas_de_cima := y + seta.y * 0.5
+	var meio_moleculas := meio_setas_de_cima + seta.y * 0.5 + FOLGA_NA_TELA + altura_moleculas * 0.5
+	var meio_setas_de_baixo := meio_moleculas + altura_moleculas * 0.5 + FOLGA_NA_TELA + seta.y * 0.5
+	for i in 3:
+		var cx: float = colunas[i]
+		itens.append_array(_seta_do_puzzle(Vector2(cx, meio_setas_de_cima), true, i in apertadas))
+		itens.append_array(_desenho_moleculas(formulas[i], int(coeficientes[i]),
+			Vector2(cx, roundf(meio_moleculas))))
+		itens.append_array(_seta_do_puzzle(Vector2(cx, meio_setas_de_baixo), false, false))
+	# Menores que os da equação, como no puzzle: sobra lugar para as moléculas.
+	for sinal in sinais:
+		itens.append(_texto_no_meio(String(sinal[0]), Vector2(float(sinal[1]), meio_moleculas),
+			TAM_TEXTO, TINTA_FRACA))
+	return _moldura(_caixa_de(itens).grow_individual(MARGEM_DA_TELA.x, MARGEM_DA_TELA.y,
+		MARGEM_DA_TELA.x, MARGEM_DA_TELA.y)) + itens
+
+
+## A moldura da tela do computador desenhada: o fio na tinta fraca, com os
+## cantos cortados, e o fundo um pouco mais escuro que o papel.
+static func _moldura(caixa: Rect2) -> Array:
+	var r := Rect2(caixa.position.round(), caixa.size.round())
+	return [
+		{"traco": r.grow(-TRACO), "cor": FUNDO_DA_TELA},
+		{"traco": Rect2(r.position.x + TRACO, r.position.y, r.size.x - TRACO * 2.0, TRACO), "cor": TINTA_FRACA},
+		{"traco": Rect2(r.position.x + TRACO, r.end.y - TRACO, r.size.x - TRACO * 2.0, TRACO), "cor": TINTA_FRACA},
+		{"traco": Rect2(r.position.x, r.position.y + TRACO, TRACO, r.size.y - TRACO * 2.0), "cor": TINTA_FRACA},
+		{"traco": Rect2(r.end.x - TRACO, r.position.y + TRACO, TRACO, r.size.y - TRACO * 2.0), "cor": TINTA_FRACA},
+	]
 
 
 ## A equação escrita (na letra das fórmulas), com as moléculas de cada termo
@@ -893,7 +1222,11 @@ func _desenho_equacao(bloco: Dictionary) -> Array:
 	var itens: Array = []
 	var espaco := _largura(" ", TAM_FORMULA)
 	var base := FONTE.get_ascent(TAM_FORMULA)
-	var y_moleculas := base + FONTE.get_descent(TAM_FORMULA) + RAIO_O + 12.0
+	var meia_altura := 0.0
+	for termo in bloco.get("termos", []):
+		if termo is Array:
+			meia_altura = maxf(meia_altura, _caixa_da_molecula(String(termo[1])).size.y * 0.5)
+	var y_moleculas := base + FONTE.get_descent(TAM_FORMULA) + meia_altura + 12.0
 	var x := 0.0
 	var lado := 0
 	var lados := [[INF, -INF], [INF, -INF]]
@@ -917,7 +1250,7 @@ func _desenho_equacao(bloco: Dictionary) -> Array:
 		lados[lado][1] = maxf(lados[lado][1], x + largura)
 		x += largura
 	var nomes: Array = bloco.get("lados", [])
-	var meio_dos_nomes := y_moleculas + RAIO_O + 22.0
+	var meio_dos_nomes := y_moleculas + meia_altura + 22.0
 	for i in mini(nomes.size(), 2):
 		if lados[i][0] != INF:
 			itens.append(_texto_no_meio(String(nomes[i]),
@@ -960,46 +1293,296 @@ func _desenho_formula_anotada(bloco: Dictionary) -> Array:
 
 ## O gás no cilindro, duas vezes, com uma seta entre os dois: à esquerda o
 ## êmbolo em cima (muito volume), à direita o êmbolo descido (pouco volume),
-## com as mesmas moléculas. Embaixo, uma tabelinha: cada linha da "legendas"
-## é [o do cilindro da esquerda, o nome da linha (no meio, mais fraco), o do
-## cilindro da direita].
+## com as mesmas moléculas. Embaixo de cada cilindro, as linhas dele na
+## "legendas" ([as do da esquerda, as do da direita]), com *destaque*.
 func _desenho_embolos(bloco: Dictionary) -> Array:
 	var itens: Array = []
-	var distancia := CILINDRO.x + 124.0
+	var distancia := CILINDRO.x + 116.0
 	for i in 2:
 		itens.append_array(_cilindro((i - 0.5) * distancia, CILINDRO.y * (0.8 if i == 0 else 0.38)))
 	itens.append(_texto_no_meio("→", Vector2(0, CILINDRO.y * 0.55), TAM_FORMULA, TINTA_TITULO))
 	var legendas: Array = bloco.get("legendas", [])
-	for j in legendas.size():
-		var y := CILINDRO.y + 30.0 + ENTRELINHA * j
-		var linha: Array = legendas[j]
-		for k in mini(linha.size(), 3):
-			itens.append(_texto_no_meio(String(linha[k]), Vector2((k - 1) * distancia * 0.5, y),
-				TAM_TEXTO, TINTA_FRACA if k == 1 else TINTA_TITULO))
+	for i in mini(legendas.size(), 2):
+		var linhas: Array = legendas[i]
+		for j in linhas.size():
+			var pedacos: Array = _quebrar_com_icones(String(linhas[j]), INF)[0]
+			var base := CILINDRO.y + 22.0 + FONTE.get_ascent(TAM_TEXTO) + ENTRELINHA * j
+			_por_linha(itens, pedacos, Vector2(roundf((i - 0.5) * distancia
+				- _largura_dos_pedacos(pedacos) * 0.5), base), null)
 	return itens
 
 
 ## Um cilindro com a boca em y = 0 e o meio em "x": as paredes e o fundo, o
 ## êmbolo descido até sobrar "altura_do_gas" embaixo dele (com a haste e o
-## puxador) e as moléculas espalhadas pelo gás.
-static func _cilindro(x: float, altura_do_gas: float) -> Array:
+## puxador) e as moléculas espalhadas pelo gás, cada uma um disco na cor das
+## fórmulas. "tamanho" é o de dentro do cilindro; "fundo_sem_gas" é quanto do
+## fundo as moléculas deixam livre (o líquido).
+static func _cilindro(x: float, altura_do_gas: float, tamanho: Vector2 = CILINDRO,
+		fundo_sem_gas: float = 0.0, posicoes: Array = MOLECULAS_NO_CILINDRO) -> Array:
 	var itens: Array = []
-	var esquerda := roundf(x - CILINDRO.x * 0.5)
-	itens.append({"traco": Rect2(esquerda - TRACO, 0, TRACO, CILINDRO.y + TRACO), "cor": TINTA})
-	itens.append({"traco": Rect2(esquerda + CILINDRO.x, 0, TRACO, CILINDRO.y + TRACO), "cor": TINTA})
-	itens.append({"traco": Rect2(esquerda - TRACO, CILINDRO.y, CILINDRO.x + TRACO * 2.0, TRACO), "cor": TINTA})
-	var embolo := roundf(CILINDRO.y - altura_do_gas)
-	itens.append({"traco": Rect2(esquerda, embolo - GROSSURA_DO_EMBOLO, CILINDRO.x, GROSSURA_DO_EMBOLO),
+	var esquerda := roundf(x - tamanho.x * 0.5)
+	itens.append({"traco": Rect2(esquerda - TRACO, 0, TRACO, tamanho.y + TRACO), "cor": TINTA})
+	itens.append({"traco": Rect2(esquerda + tamanho.x, 0, TRACO, tamanho.y + TRACO), "cor": TINTA})
+	itens.append({"traco": Rect2(esquerda - TRACO, tamanho.y, tamanho.x + TRACO * 2.0, TRACO), "cor": TINTA})
+	var embolo := roundf(tamanho.y - altura_do_gas)
+	var grossura := roundf(GROSSURA_DO_EMBOLO * tamanho.x / CILINDRO.x / TRACO) * TRACO
+	itens.append({"traco": Rect2(esquerda, embolo - grossura, tamanho.x, grossura), "cor": TINTA})
+	var topo_da_haste := -roundf(tamanho.y / 6.0 / TRACO) * TRACO
+	var puxador := roundf(tamanho.x * 0.23 / TRACO) * TRACO
+	itens.append({"traco": Rect2(roundf(x) - TRACO * 1.5, topo_da_haste, TRACO * 3.0,
+		embolo - grossura - topo_da_haste), "cor": TINTA})
+	itens.append({"traco": Rect2(roundf(x) - puxador, topo_da_haste - TRACO * 3.0, puxador * 2.0, TRACO * 3.0),
 		"cor": TINTA})
-	var topo_da_haste := -28.0
-	itens.append({"traco": Rect2(roundf(x) - 3.0, topo_da_haste, 6.0, embolo - GROSSURA_DO_EMBOLO - topo_da_haste),
-		"cor": TINTA})
-	itens.append({"traco": Rect2(roundf(x) - 22.0, topo_da_haste - 6.0, 44.0, 6.0), "cor": TINTA})
-	var folga := RAIO_MOLECULA_DO_AR + 4.0
-	for onde: Vector2 in MOLECULAS_NO_CILINDRO:
-		var centro := Vector2(esquerda + folga + onde.x * (CILINDRO.x - folga * 2.0),
-			embolo + folga + onde.y * (altura_do_gas - folga * 2.0)).round()
+	for centro in _moleculas_no_cilindro(esquerda, embolo, tamanho.x, altura_do_gas - fundo_sem_gas,
+			RAIO_MOLECULA_DO_AR, posicoes):
 		itens.append_array(_disco(centro, RAIO_MOLECULA_DO_AR, TINTA_TITULO))
+	return itens
+
+
+## Onde vão as moléculas do ar no gás de um cilindro: as "posicoes" são
+## frações da largura e da altura do gás (ver MOLECULAS_NO_CILINDRO).
+static func _moleculas_no_cilindro(esquerda: float, topo: float, largura: float, altura: float,
+		raio: float, posicoes: Array) -> Array[Vector2]:
+	var folga := raio + 4.0
+	var lista: Array[Vector2] = []
+	for onde: Vector2 in posicoes:
+		lista.append(Vector2(esquerda + folga + onde.x * (largura - folga * 2.0),
+			topo + folga + onde.y * (altura - folga * 2.0)).round())
+	return lista
+
+
+## Um cilindro pequeno do compressor, para ir ao lado de um texto:
+##   "gas"      quanto do cilindro tem gás embaixo do êmbolo (fração)
+##   "calor"    ondas de calor subindo do lado direito
+##   "neve"     um floco de neve do lado direito (o resfriador)
+##   "liquido"  quanto do fundo já é líquido (fração): as moléculas
+##              juntinhas no fundo, com a tona em cima; as que sobram,
+##              lentas, ficam no gás em cima dele
+func _desenho_cilindro(bloco: Dictionary) -> Array:
+	var tamanho := CILINDRO_PEQUENO
+	var gas := roundf(tamanho.y * float(bloco.get("gas", 0.5)))
+	var liquido := roundf(tamanho.y * float(bloco.get("liquido", 0.0)) / TRACO) * TRACO
+	var itens: Array = []
+	var esquerda := roundf(-tamanho.x * 0.5)
+	if liquido > 0.0:
+		# Uma fileira de moléculas em cima da outra, cada uma deslocada meio
+		# passo, até a tona; a tona é a ondinha, na tinta fraca.
+		var tona := tamanho.y - liquido
+		var fileira := 0
+		var y := tamanho.y - RAIO_MOLECULA_DO_AR
+		while y - RAIO_MOLECULA_DO_AR >= tona + TRACO * 2.0:
+			var x := esquerda + RAIO_MOLECULA_DO_AR + TRACO + PASSO_NO_LIQUIDO * 0.5 * (fileira % 2)
+			while x + RAIO_MOLECULA_DO_AR <= esquerda + tamanho.x - TRACO:
+				itens.append_array(_disco(Vector2(x, y), RAIO_MOLECULA_DO_AR, TINTA_TITULO))
+				x += PASSO_NO_LIQUIDO
+			y -= RAIO_MOLECULA_DO_AR * 2.0
+			fileira += 1
+		itens.append_array(_onda(esquerda, esquerda + tamanho.x, tona, TINTA_FRACA))
+	itens.append_array(_cilindro(0.0, gas, tamanho, liquido + TRACO if liquido > 0.0 else 0.0,
+		MOLECULAS_NO_CILINDRO_PEQUENO))
+	var lado := Vector2(tamanho.x * 0.5 + TRACO * 6.0, tamanho.y * 0.5)
+	if bloco.get("calor", false):
+		for k in 3:
+			itens.append_array(_pixels(ONDA_DE_CALOR, (lado + Vector2(k * TRACO * 4.0,
+				-ONDA_DE_CALOR.size() * TRACO * 0.5)).round(),
+				{"#": TINTA_TITULO}))
+	if bloco.get("neve", false):
+		var floco := Vector2(String(FLOCO_DE_NEVE[0]).length(), FLOCO_DE_NEVE.size()) * TRACO
+		itens.append_array(_pixels(FLOCO_DE_NEVE, (lado - Vector2(0, floco.y * 0.5)).round(), {"#": TINTA}))
+	return itens
+
+
+## A coluna de destilação da fase do nitrogênio, como o raio X do mapa a
+## mostra, com o chão em y = 0 e o meio em x = 0: a cúpula, as bandejas
+## alternadas (cada uma presa numa parede, com a fenda do outro lado e a
+## borda que segura o líquido na ponta) e os pés. Dentro dela, o ar sendo
+## separado: no fundo, o líquido com quase só oxigênio; o vapor de nitrogênio
+## subindo de fenda em fenda (a setinha em cima de cada uma); a poça de cada
+## bandeja, com menos oxigênio a cada andar; e, na cúpula, a serpentina do
+## resfriador, com o vapor que vira gota e pinga na última bandeja. O calor
+## entra por baixo, entre os pés, e o floco de neve fica do lado do
+## resfriador, como nos cilindros da página dos gases.
+## À esquerda, os números das etapas (o texto delas vai na face ao lado): 1 o
+## fundo, 2 o vapor passando pela fenda, 3 as bandejas, 4 o resfriador. À
+## direita, a legenda, cada molécula na altura em que ela fica: o nitrogênio
+## no topo e o oxigênio no fundo.
+func _desenho_coluna() -> Array:
+	var coluna: Array = []
+	var dentro: Array = []
+	var m := MEIA_COLUNA
+	var topo := -ALTURA_DA_COLUNA
+
+	# As paredes, o chão, os pés e a cúpula, uma meia elipse que sai das paredes.
+	coluna.append({"traco": Rect2(-m - TRACO, topo, TRACO, ALTURA_DA_COLUNA), "cor": TINTA})
+	coluna.append({"traco": Rect2(m, topo, TRACO, ALTURA_DA_COLUNA), "cor": TINTA})
+	coluna.append({"traco": Rect2(-m - TRACO, 0, (m + TRACO) * 2.0, TRACO), "cor": TINTA})
+	coluna.append({"traco": Rect2(Vector2(-m - TRACO, TRACO), PE_DA_COLUNA), "cor": TINTA})
+	coluna.append({"traco": Rect2(Vector2(m + TRACO - PE_DA_COLUNA.x, TRACO), PE_DA_COLUNA), "cor": TINTA})
+	var cupula: Array = []
+	for i in 33:
+		var angulo := PI * i / 32.0
+		cupula.append(Vector2((m + TRACO * 0.5) * cos(angulo), topo - ALTURA_DA_CUPULA * sin(angulo)))
+	coluna.append_array(_polilinha(cupula, TINTA))
+
+	# As bandejas, de baixo para cima: a de baixo presa na parede da direita,
+	# com a fenda à esquerda, e as outras alternando, como na arte. A poça vai
+	# da borda até a parede.
+	var bandejas: Array[Dictionary] = []
+	for k in LIQUIDO_NAS_BANDEJAS.size():
+		var y := -PRIMEIRA_BANDEJA - ENTRE_BANDEJAS * k
+		var na_direita := k % 2 == 0
+		var de := -m + FENDA if na_direita else -m
+		var ate := m if na_direita else m - FENDA
+		var borda := de if na_direita else ate - TRACO
+		coluna.append({"traco": Rect2(de, y, ate - de, TRACO), "cor": TINTA})
+		coluna.append({"traco": Rect2(borda, y - BORDA_DA_BANDEJA, TRACO, BORDA_DA_BANDEJA), "cor": TINTA})
+		bandejas.append({"y": y, "poca": Vector2(de + TRACO, m) if na_direita else Vector2(-m, ate - TRACO),
+			"fenda": -m + FENDA * 0.5 if na_direita else m - FENDA * 0.5})
+
+	# O líquido do fundo: as fileiras de moléculas encostadas no chão, uma em
+	# cima da outra, e a tona em cima delas.
+	var largura_da_molecula := RAIO_NA_COLUNA * 4.0 - TRACO
+	for f in LIQUIDO_NO_FUNDO.size():
+		var fileira: Array = LIQUIDO_NO_FUNDO[f]
+		var y := -TRACO - RAIO_NA_COLUNA - RAIO_NA_COLUNA * 2.0 * f
+		for i in fileira.size():
+			var x := (i - (fileira.size() - 1) * 0.5) * (largura_da_molecula + TRACO * 3.0)
+			dentro.append_array(_molecula_do_ar(Vector2(x, y), fileira[i]))
+	var tona_do_fundo := -RAIO_NA_COLUNA * 2.0 * LIQUIDO_NO_FUNDO.size() - TRACO * 4.0
+	dentro.append_array(_onda(-m, m, tona_do_fundo, TINTA_FRACA))
+
+	# A poça de cada bandeja (a tona na altura da borda e uma fileira de
+	# moléculas, no meio dela, com metade para fora) e o vapor: embaixo de
+	# cada fenda, uma molécula de nitrogênio subindo e, em cima, a setinha.
+	var setinha := Vector2(String(SETINHA[0]).length(), SETINHA.size()) * TRACO
+	for k in bandejas.size():
+		var y: float = bandejas[k]["y"]
+		var poca: Vector2 = bandejas[k]["poca"]
+		dentro.append_array(_onda(poca.x, poca.y, y - BORDA_DA_BANDEJA, TINTA_FRACA))
+		var meio := floorf((poca.x + poca.y) * 0.5 / TRACO) * TRACO
+		var fileira: Array = LIQUIDO_NAS_BANDEJAS[k]
+		for i in fileira.size():
+			var x := meio + (i - (fileira.size() - 1) * 0.5) * (largura_da_molecula + TRACO * 5.0)
+			dentro.append_array(_molecula_do_ar(Vector2(x, y - TRACO - RAIO_NA_COLUNA), fileira[i]))
+		var fenda: float = bandejas[k]["fenda"]
+		dentro.append_array(_molecula_do_ar(Vector2(fenda, y + TRACO * 9.0), false, true))
+		dentro.append_array(_pixels(SETINHA, Vector2(floorf((fenda - setinha.x * 0.5) / TRACO) * TRACO,
+			y - TRACO - setinha.y), {"#": TINTA_TITULO}))
+
+	# O resfriador: a serpentina no meio da cúpula, com o cano atravessando as
+	# paredes, e o floco de neve do lado de fora. Embaixo dela, o vapor que
+	# chegou ao topo e as gotas que pingam na última bandeja.
+	var y_frio := topo - roundf(ALTURA_DA_CUPULA * 0.5 / TRACO) * TRACO
+	var cano := m + TRACO * 3.0
+	var serpentina: Array = [Vector2(-cano, y_frio)]
+	for i in 37:
+		var x := -36.0 + i * 2.0
+		serpentina.append(Vector2(x, y_frio + 0.5 - 6.0 * sin((x + 36.0) / 24.0 * TAU)))
+	serpentina.append(Vector2(cano, y_frio))
+	coluna.append_array(_polilinha(serpentina, TINTA))
+	var floco := Vector2(String(FLOCO_DE_NEVE[0]).length(), FLOCO_DE_NEVE.size()) * TRACO
+	dentro.append_array(_pixels(FLOCO_DE_NEVE, Vector2(cano + TRACO * 3.0,
+		floorf((y_frio - floco.y * 0.5) / TRACO) * TRACO), {"#": TINTA}))
+	var ultima: float = bandejas[-1]["y"]
+	dentro.append_array(_molecula_do_ar(Vector2(40, ultima - 34), false, true))
+	dentro.append_array(_pixels(GOTA, Vector2(-30, y_frio + 14), {"#": TINTA_FRACA}))
+	dentro.append_array(_pixels(GOTA, Vector2(-14, y_frio + 30), {"#": TINTA_FRACA}))
+
+	# O calor do ambiente entrando por baixo, entre os pés.
+	for x in [-16.0, -2.0, 12.0]:
+		dentro.append_array(_pixels(ONDA_DE_CALOR, Vector2(x, TRACO * 3.0), {"#": TINTA_TITULO}))
+
+	# Os números das etapas, à esquerda, cada um na altura da parte dele.
+	var x_numeros := -floorf((m + TRACO + 10.0 + RAIO_DO_NUMERO) / TRACO) * TRACO
+	var alturas := [tona_do_fundo + TRACO * 8.0, float(bandejas[0]["y"]) - TRACO * 4.0,
+		float(bandejas[1]["y"]) - TRACO - RAIO_NA_COLUNA, y_frio]
+	for i in alturas.size():
+		dentro.append_array(_numero_da_etapa(i + 1, Vector2(x_numeros, alturas[i])))
+
+	# A legenda, à direita: um traço da parede até a molécula e o nome dela.
+	var legendas := [[ultima - TRACO - RAIO_NA_COLUNA, false, "nitrogênio"],
+		[-TRACO - RAIO_NA_COLUNA * 2.0, true, "oxigênio"]]
+	var de_x := m + TRACO + FOLGA_PARTE
+	var ate_x := de_x + ALCANCE - FOLGA_PARTE
+	for legenda in legendas:
+		var y: float = legenda[0]
+		dentro.append({"traco": Rect2(de_x, y - TRACO * 0.5, ate_x - de_x, TRACO), "cor": TINTA})
+		var icone := Vector2(ate_x + FOLGA_TEXTO + largura_da_molecula * 0.5, y)
+		dentro.append_array(_molecula_do_ar(icone, legenda[1]))
+		dentro.append({"texto": legenda[2], "tam": TAM_TEXTO, "cor": TINTA, "pos": Vector2(
+			icone.x + largura_da_molecula * 0.5 + FOLGA_TEXTO, roundf(y + FONTE.get_ascent(TAM_TEXTO) * 0.5))})
+	return coluna + dentro
+
+
+## Uma molécula do ar na coluna (N₂ ou O₂), com o meio em "centro": dois
+## átomos com um contorno só, chapados como o resto do caderno. Deitada no
+## líquido; "subindo" = na diagonal, no vapor.
+static func _molecula_do_ar(centro: Vector2, oxigenio: bool, subindo: bool = false) -> Array:
+	var lado := Vector2(4, -4) if subindo else Vector2(RAIO_NA_COLUNA - TRACO * 0.5, 0)
+	var atomos := [centro - lado, centro + lado]
+	var itens: Array = []
+	for atomo in atomos:
+		itens.append_array(_disco(atomo, RAIO_NA_COLUNA, TINTA))
+	for atomo in atomos:
+		itens.append_array(_disco(atomo, RAIO_NA_COLUNA - TRACO, TINTA_TITULO if oxigenio else PAPEL))
+	return itens
+
+
+## A tona de um líquido, de "de" a "ate" (x), com o alto em "y": a ondinha da
+## ONDA_DO_LIQUIDO repetida na largura.
+static func _onda(de: float, ate: float, y: float, cor: Color) -> Array:
+	var celulas := int(roundf((ate - de) / TRACO))
+	var mapa: Array = []
+	for linha: String in ONDA_DO_LIQUIDO:
+		var texto := ""
+		for i in celulas:
+			texto += linha[i % linha.length()]
+		mapa.append(texto)
+	return _pixels(mapa, Vector2(de, y), {"#": cor})
+
+
+## A bolinha com o número de uma etapa num desenho.
+static func _numero_da_etapa(numero: int, centro: Vector2) -> Array:
+	var itens := _disco(centro, RAIO_DO_NUMERO, TINTA_TITULO)
+	itens.append(_texto_no_meio(str(numero), centro + Vector2(0, 1), TAM_TEXTO, PAPEL))
+	return itens
+
+
+## As células (de TRACO de lado) por onde passa a reta de "a" a "b".
+static func _celulas_da_reta(a: Vector2, b: Vector2) -> Array[Vector2i]:
+	var celulas: Array[Vector2i] = []
+	var passos := maxi(1, ceili(maxf(absf(b.x - a.x), absf(b.y - a.y)) / TRACO))
+	for k in passos + 1:
+		var p := a.lerp(b, float(k) / passos)
+		var celula := Vector2i(floori(p.x / TRACO), floori(p.y / TRACO))
+		if celulas.is_empty() or celulas[-1] != celula:
+			celulas.append(celula)
+	return celulas
+
+
+## Uma linha quebrada em pixel art (os "pontos" ligados na ordem), da grossura
+## de um TRACO: as células vizinhas na mesma fileira viram um traço só.
+static func _polilinha(pontos: Array, cor: Color) -> Array:
+	var fileiras := {}
+	for i in range(1, pontos.size()):
+		for celula in _celulas_da_reta(pontos[i - 1], pontos[i]):
+			if not fileiras.has(celula.y):
+				fileiras[celula.y] = []
+			fileiras[celula.y].append(celula.x)
+	var itens: Array = []
+	for y: int in fileiras:
+		var xs: Array = fileiras[y]
+		xs.sort()
+		var inicio: int = xs[0]
+		var fim: int = xs[0]
+		for i in range(1, xs.size() + 1):
+			if i < xs.size() and int(xs[i]) <= fim + 1:
+				fim = maxi(fim, xs[i])
+				continue
+			itens.append({"traco": Rect2(inicio * TRACO, y * TRACO, (fim - inicio + 1) * TRACO, TRACO), "cor": cor})
+			if i < xs.size():
+				inicio = xs[i]
+				fim = xs[i]
 	return itens
 
 
@@ -1055,6 +1638,11 @@ static func _mover(itens: Array, desvio: Vector2) -> void:
 				item[chave] = Rect2(item[chave].position + desvio, item[chave].size)
 		if item.has("pos"):
 			item["pos"] = (item["pos"] + desvio).round()
+		if item.has("poligono"):
+			var pontos: PackedVector2Array = item["poligono"]
+			for k in pontos.size():
+				pontos[k] += desvio
+			item["poligono"] = pontos
 
 
 static func _largura(texto: String, tamanho: int) -> float:

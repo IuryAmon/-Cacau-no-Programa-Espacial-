@@ -22,6 +22,24 @@ extends CanvasLayer
 # de ajuda. Entrar numa cena que NÃO é o caminho não zera o relógio: se a seta
 # estava na tela, ela continua, agora apontando a saída de volta.
 #
+# COM PRESSA (seta_desde_o_comeco: levar a amostra de ar líquido, que esquenta
+# no caminho) não há espera: a seta entra no instante em que o objetivo começa
+# e acompanha o caminho inteiro, cena após cena, até ela chegar.
+#
+# UM DE CADA VEZ (SO_DEPOIS_DE): com dois objetivos na mesma cena, a ordem da
+# fase manda. No world1 o O₂ do mirante só se alcança com a caixa do telhado
+# do laboratório, e a caixa só entra depois do H₂: até a Cacau pegar o H₂, a
+# seta aponta a gaiola do hidrogênio, nunca o mirante (pedido de 2026-11-23).
+#
+# ARRASTAR (a caixa do world1): o objeto tem de ser levado até um lugar,
+# marcado na cena por um nó (o DestinoDaCaixa, um Marker2D no pé da árvore do
+# mirante, embaixo do primeiro degrau — arraste-o no editor). Aqui a seta não
+# espera nem sai com o avanço: longe da caixa, ela aponta a caixa; com a Cacau
+# ao lado dela (perto_do_objeto), a seta SAI DA CAIXA apontando para onde
+# arrastar; se a Cacau se afasta (longe_do_objeto), a seta volta para a caixa.
+# Com a caixa no destino (objeto_no_lugar), o objetivo sai da vez e entra o
+# próximo (subir o mirante). Pedido de 2026-11-23.
+#
 # O RELÓGIO SÓ CORRE COM A CACAU LIVRE: não conta com fala, ficha de item,
 # puzzle, caderno aberto, jogo pausado, troca de cena ou cutscene (ela sem
 # controle). E o guia nunca disputa com uma SetaGuia posta à mão numa fase
@@ -53,14 +71,16 @@ extends CanvasLayer
 # ─────────────────────────────────────────────
 
 ## Segundos com a Cacau livre e sem chegar mais perto do objetivo até a seta
-## aparecer.
-var paciencia: float = 25.0
+## aparecer. (Era 25 s; o usuário pediu menos em 2026-11-19.)
+var paciencia: float = 12.0
 ## Depois que a seta já apareceu para um objetivo, ela volta mais depressa se
 ## a Cacau empacar de novo nele.
-var paciencia_depois_de_ajudar: float = 10.0
-## Objetivos com pressa (a amostra gelada esquenta no caminho), com paciência
-## própria, em segundos.
-var paciencia_com_pressa: Dictionary = {"levar_amostra": 6.0}
+var paciencia_depois_de_ajudar: float = 6.0
+## Objetivos com pressa: a seta entra no instante em que o objetivo começa e
+## fica na tela o caminho inteiro, cena após cena — só sai quando ela chega.
+## É a amostra de ar líquido, que esquenta no caminho: pegou o cilindro com o
+## cronômetro, a seta já mostra para onde correr (pedido de 2026-11-19).
+var seta_desde_o_comeco: Array[String] = ["levar_amostra"]
 ## Quanto ela precisa chegar mais perto (px do mundo) para contar como "indo
 ## para o lugar certo". Menos que isso é andar de um lado para o outro.
 var passo_de_progresso: float = 48.0
@@ -72,6 +92,14 @@ var avanco_para_sumir: float = 400.0
 var raio_de_chegada: float = 90.0
 ## Tamanho da seta (1 = o das SetaGuia das fases).
 var escala_da_seta: float = 0.8
+## ARRASTAR: com a Cacau a esta distância do objeto (px do mundo, até a caixa
+## dele), a seta sai do objeto apontando para onde arrastar...
+var perto_do_objeto: float = 110.0
+## ... e volta a apontar o objeto quando ela se afasta mais que isto.
+var longe_do_objeto: float = 190.0
+## O objeto conta como arrastado com o meio dele a esta distância do destino,
+## na horizontal (px do mundo; na vertical, até 48 px).
+var objeto_no_lugar: float = 64.0
 ## O texto da seta quando o lugar está fora da tela (ou é uma ponta aberta).
 ## Em cima de um objeto que já aparece na tela, ela vai sem texto.
 var texto_na_borda: String = "POR AQUI"
@@ -88,6 +116,8 @@ const LARGURA_DA_LISTA := 560.0
 const FOLGA_PARA_VIRAR := 1.25
 ## Quantas vezes por segundo o objetivo e o caminho são refeitos.
 const CONSULTAS_POR_SEGUNDO := 4.0
+## Do lado do objeto de arrastar até a cauda da seta que sai dele (px de tela).
+const FOLGA_DO_OBJETO := 8.0
 
 # ─────────────────────────────────────────────
 #  O MAPA DO GUIA
@@ -139,9 +169,12 @@ const LIGACOES: Array = [
 
 ## O objeto de cada objetivo, pelo caminho do nó dentro da cena dele.
 const ALVOS: Dictionary = {
-	# Prólogo (world1)
-	"h2": "ItemColetavel",
-	"o2": "ItemColetavel2",
+	# Prólogo (world1). Cada cilindro está dentro de uma gaiola, e a seta
+	# aponta a gaiola. Os nomes das gaiolas estão trocados na cena: a
+	# GaiolaOxigenio (no telhado do laboratório) guarda o H₂ e abre com o puzzle
+	# do hidrogênio; a GaiolaHidrogenio (no alto do mirante) guarda o O₂.
+	"h2": "GaiolaOxigenio",
+	"o2": "GaiolaHidrogenio",
 	"caixa": "Caixa",
 	"computador": "ReceptorItemGeral",
 	# Carbono
@@ -163,11 +196,14 @@ const ALVOS: Dictionary = {
 	"destilar": "Destilador",
 	"pegar_n": "CilindroDeNitrogenio",
 	"entregar_n": "ReceptorChonps",
-	# Enxofre e fósforo
-	"pegar_p": "AlaOeste/MesaGerador",
+	# Fósforo: a escotilha do foguete pousado (é por ela que o simulador liga)
+	"simulador": "FoguetePousadoFrente/FoguetePousadoFrenteColisao/colisaoEntrar",
+	"pegar_p": "FoguetePousadoFrente/FoguetePousadoFrenteColisao/colisaoEntrar",
+	"entregar_p": "ReceptorChonps",
+	# Enxofre
 	"botas": "AlaLeste/Masseira",
 	"pegar_s": "AlaLeste/PontoDaCelulaS",
-	"entregar_ps": "ReceptorChonps",
+	"entregar_s": "ReceptorChonps",
 	# Torre de Lançamento
 	"purificador": "Plataforma/MesaPurificador",
 	"embarque": "Plataforma/Capsula/PortaCapsula",
@@ -177,6 +213,21 @@ const ALVOS: Dictionary = {
 ## seta não ajuda ninguém (o maçarico: subir do corredor das torretas até o
 ## domo, pedido do usuário em 2026-11-18).
 const SEM_SETA: Array[String] = ["macarico"]
+
+## O guia só aponta o objetivo da esquerda depois que o da direita sair da
+## lista (ver "UM DE CADA VEZ" no topo). No world1: primeiro o H₂ (a gaiola
+## do hidrogênio, no telhado do laboratório), depois a caixa, depois o O₂.
+const SO_DEPOIS_DE: Dictionary = {
+	"o2": "h2",
+	"caixa": "h2",
+}
+
+## Objetivos de levar um objeto até um lugar (ver "ARRASTAR" no topo):
+## {id: {"objeto", "destino"}}, pelo caminho do nó na cena do objetivo. O
+## "objeto" é o mesmo do ALVOS.
+const ARRASTAR: Dictionary = {
+	"caixa": {"objeto": "Caixa", "destino": "DestinoDaCaixa"},
+}
 
 ## O que fica de fora da caixa de um objeto (ver _visuais_de): os botões e os
 ## "!" que flutuam em cima dele.
@@ -211,6 +262,8 @@ var _espera_consulta: float = 0.0
 ## As saídas da cena atual (ver saidas_de), achadas uma vez por cena.
 var _saidas: Array[Dictionary] = []
 var _saidas_da_cena: int = 0
+## ARRASTAR: a Cacau está ao lado do objeto (a seta sai dele).
+var _ao_lado_do_objeto: bool = false
 
 
 func _ready() -> void:
@@ -253,6 +306,9 @@ func _process(delta: float) -> void:
 		_mostrando = false
 		_seta.esconder()
 		return
+	if _arrastando():
+		_guiar_o_arrasto(player)
+		return
 
 	var distancia := _distancia_ate(player, _ponto)
 	if distancia < _melhor - passo_de_progresso:
@@ -267,13 +323,14 @@ func _process(delta: float) -> void:
 		_parado = 0.0
 		_mostrando = false
 	elif _mostrando:
-		if _distancia_ao_aparecer - distancia >= avanco_para_sumir:
+		# Com pressa, a seta acompanha o caminho inteiro: só a chegada a tira.
+		if not _com_pressa() and _distancia_ao_aparecer - distancia >= avanco_para_sumir:
 			# Pegou o rumo: a seta sai. Se ela empacar de novo, volta.
 			_mostrando = false
 			_parado = 0.0
 	else:
 		_parado += delta
-		if _parado >= _paciencia_da_vez():
+		if _com_pressa() or _parado >= _paciencia_da_vez():
 			_aparecer(distancia)
 	_forcar = false
 
@@ -298,7 +355,8 @@ func mostrar_agora() -> void:
 ## O que o guia está pensando agora.
 func estado() -> Dictionary:
 	return {"objetivo": _id, "caminho": _caminho.duplicate(), "ponto": _nome_do_ponto(),
-		"parado": _parado, "mostrando": _mostrando, "ajudou": _ajudou}
+		"parado": _parado, "mostrando": _mostrando, "ajudou": _ajudou,
+		"saindo_do_objeto": _arrastando() and _ao_lado_do_objeto}
 
 
 func descrever() -> String:
@@ -429,6 +487,7 @@ func _consultar(player: Node2D) -> void:
 
 func _trocar_de_objetivo(id: String) -> void:
 	_id = id
+	_ao_lado_do_objeto = false
 	_ajudou = false
 	_parado = 0.0
 	_mostrando = false
@@ -446,11 +505,19 @@ func _trocar_de_objetivo(id: String) -> void:
 ## lista — a seta não pula de um objetivo para outro com a Cacau no meio dos
 ## dois.
 func _escolher_objetivo(cena_atual: String, player: Node2D) -> Dictionary:
+	var atuais: Array = Objetivos.atuais()
+	var na_lista := {}
+	for objetivo: Dictionary in atuais:
+		na_lista[String(objetivo["id"])] = true
 	var conhecidos: Array[Dictionary] = []
-	for objetivo: Dictionary in Objetivos.atuais():
-		if String(objetivo["id"]) in SEM_SETA:
+	for objetivo: Dictionary in atuais:
+		var id := String(objetivo["id"])
+		if id in SEM_SETA or objeto_arrastado(id):
 			continue
-		if not PlantaDoMapa.lugar_do_objetivo(String(objetivo["id"])).is_empty():
+		# Um de cada vez: este espera o outro sair da lista.
+		if SO_DEPOIS_DE.has(id) and na_lista.has(SO_DEPOIS_DE[id]):
+			continue
+		if not PlantaDoMapa.lugar_do_objetivo(id).is_empty():
 			conhecidos.append(objetivo)
 	var pais := {}
 	for objetivo in conhecidos:
@@ -537,10 +604,14 @@ func _nome_do_ponto() -> String:
 # ─────────────────────────────────────────────
 
 func _paciencia_da_vez() -> float:
-	var segundos := paciencia_depois_de_ajudar if _ajudou else paciencia
-	if paciencia_com_pressa.has(_id):
-		segundos = minf(segundos, float(paciencia_com_pressa[_id]))
-	return segundos
+	if _com_pressa():
+		return 0.0
+	return paciencia_depois_de_ajudar if _ajudou else paciencia
+
+
+## O objetivo da vez é dos que têm a seta desde o começo (seta_desde_o_comeco)?
+func _com_pressa() -> bool:
+	return _id in seta_desde_o_comeco
 
 
 func _aparecer(distancia: float) -> void:
@@ -578,6 +649,77 @@ func _distancia_ate(player: Node2D, ponto: Dictionary) -> float:
 	var mais_perto := Vector2(clampf(pos.x, caixa.position.x, caixa.end.x),
 		clampf(pos.y, caixa.position.y, caixa.end.y))
 	return pos.distance_to(mais_perto)
+
+
+# ─────────────────────────────────────────────
+#  ARRASTAR (a caixa do world1)
+# ─────────────────────────────────────────────
+
+## O objetivo da vez é de arrastar e a Cacau está na cena do objeto.
+func _arrastando() -> bool:
+	return ARRASTAR.has(_id) and _proxima.is_empty() and _ponto.has("no") \
+		and is_instance_valid(_ponto["no"])
+
+
+## O objeto do objetivo "id" já está no destino (só dá para saber com a Cacau
+## na cena dele; fora dela, conta como não).
+func objeto_arrastado(id: String) -> bool:
+	if not ARRASTAR.has(id):
+		return false
+	var cena := get_tree().current_scene
+	if cena == null or cena.scene_file_path != String(PlantaDoMapa.lugar_do_objetivo(id).get("cena", "")):
+		return false
+	var objeto := cena.get_node_or_null(String(ARRASTAR[id]["objeto"])) as Node2D
+	var destino := cena.get_node_or_null(String(ARRASTAR[id]["destino"])) as Node2D
+	if objeto == null or destino == null:
+		return false
+	var falta := (objeto.global_position - destino.global_position).abs()
+	return falta.x <= objeto_no_lugar and falta.y <= 48.0
+
+
+func _destino_do_arrasto() -> Node2D:
+	var cena := get_tree().current_scene
+	if cena == null or not ARRASTAR.has(_id):
+		return null
+	return cena.get_node_or_null(String(ARRASTAR[_id]["destino"])) as Node2D
+
+
+## A seta do objeto de arrastar: na tela o tempo todo, sem esperar nem sair
+## com o avanço. Longe do objeto, aponta o objeto; ao lado dele, sai dele
+## apontando para onde arrastar (com folga entre perto_do_objeto e
+## longe_do_objeto, para não ficar trocando com ela parada na beirada).
+func _guiar_o_arrasto(player: Node2D) -> void:
+	_forcar = false
+	var distancia := _distancia_ate(player, _ponto)
+	if _ao_lado_do_objeto:
+		_ao_lado_do_objeto = distancia <= longe_do_objeto
+	else:
+		_ao_lado_do_objeto = distancia <= perto_do_objeto
+	_mostrando = true
+	_ajudou = true
+	_parado = 0.0
+	var destino := _destino_do_arrasto()
+	if _ao_lado_do_objeto and destino != null:
+		_posicionar_saindo_do_objeto(destino)
+	else:
+		_posicionar(player)
+	_seta.mostrar()
+
+
+## A seta deitada, com a cauda encostada no lado do objeto que dá para o
+## destino, apontando para lá.
+func _posicionar_saindo_do_objeto(destino: Node2D) -> void:
+	var tela := get_viewport().get_visible_rect().size
+	var caixa := get_viewport().get_canvas_transform() * _caixa_do_ponto(_ponto)
+	var para_a_direita := destino.global_position.x > (_ponto["no"] as Node2D).global_position.x
+	var corpo := SetaGo.comprimento() * escala_da_seta
+	var direcao: int = SetaGo.Direcao.DIREITA if para_a_direita else SetaGo.Direcao.ESQUERDA
+	var y := caixa.get_center().y
+	var ponta := Vector2(caixa.end.x + FOLGA_DO_OBJETO + corpo, y) if para_a_direita \
+		else Vector2(caixa.position.x - FOLGA_DO_OBJETO - corpo, y)
+	_seta.virar(direcao)
+	_seta.texto = ""
+	_seta.ponta = _prender_na_tela(ponta, direcao, tela)
 
 
 # ─────────────────────────────────────────────

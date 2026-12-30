@@ -7,13 +7,15 @@ extends RefCounted
 # o simulador (é mais simples e seguro do que embutir o shoot'em up dentro do
 # mapa: cada um tem sua própria câmera, parallax e resolução de jogo). Como a
 # cena do world3 é destruída nesse momento, guardamos aqui o pouco que precisa
-# sobreviver: de onde ela saiu e o que já conseguiu lá dentro.
+# sobreviver: de onde ela saiu, até onde chegou lá dentro (o checkpoint) e se
+# o fósforo ainda está esperando para ser entregue.
 #
 # "static var" vive no script, não em um nó, então continua valendo depois do
 # change_scene_to_file() — sem precisar de um autoload novo.
 
-## Pontuação que o jogador precisa alcançar para concluir o treinamento.
-const PONTUACAO_ALVO: int = 700
+## Pontuação que o jogador precisa alcançar para concluir o treinamento. Os
+## últimos pontos são os da carga principal (o chefe): ver diretor_de_ondas.gd.
+const PONTUACAO_ALVO: int = 1000
 
 const CENA_SIMULADOR: String = "res://scenes/simulador/simulador_lua.tscn"
 
@@ -30,6 +32,15 @@ static var ja_jogou: bool = false
 ## resto do world3 pode saber se o treinamento já foi concluído (liberar uma
 ## porta, mudar uma fala, etc).
 static var ja_completou: bool = false
+## True entre a vitória e a volta ao world3: lá, a amostra de fósforo entra na
+## mochila pela ficha de coleta (a cena do simulador não tem a mochila).
+static var fosforo_pendente: bool = false
+
+## O CHECKPOINT: o começo do último setor alcançado. Morrer recomeça dele, e
+## sair pelo menu também o guarda (entrar de novo continua dali). Vazio =
+## começar do setor 1. Chaves: "setor", "pontos", "nivel" (a concentração dos
+## tiros) e "bombas" (os bicarbonatos).
+static var checkpoint: Dictionary = {}
 
 
 static func registrar_entrada(cena: String, posicao: Vector2) -> void:
@@ -40,3 +51,11 @@ static func registrar_entrada(cena: String, posicao: Vector2) -> void:
 
 static func registrar_saida() -> void:
 	voltando = true
+
+
+static func salvar_checkpoint(setor: int, pontos: int, nivel: int, bombas: int) -> void:
+	checkpoint = {"setor": setor, "pontos": pontos, "nivel": nivel, "bombas": bombas}
+
+
+static func apagar_checkpoint() -> void:
+	checkpoint = {}

@@ -108,6 +108,13 @@ sopra para a esquerda), a `distancia` (quanto desbotam no céu) e a `semente`
 (troque o número para embaralhar). A ordem dos nós dentro do `BG` é a ordem de
 desenho: nuvem acima da serra na árvore = atrás da serra na tela.
 
+**Pássaros.** Só na abertura do jogo: um bando do pacote (birds2) que cruza o
+céu, cantando (`sounds/passaros.mp3`), enquanto a câmera desce. Quando entra, a
+altura, a velocidade e o volume do canto ficam no Inspector da
+`AberturaDaHistoria` (world1), grupo **Pássaros**. O voo, a batida das asas e a
+cor (que segue o horário) são do `scripts/luz/bando_de_passaros.gd`. Nada fica
+gravado na cena.
+
 **Postes.** Poste é tile: pinte o braço da lâmpada (as três células do
 `Props-01.png`) em qualquer TileMapLayer e a luz aparece sozinha — no editor,
 enquanto você pinta. Cor, força, alcance, tremor e mariposas são do nó

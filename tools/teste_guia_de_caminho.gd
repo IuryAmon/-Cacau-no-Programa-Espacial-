@@ -30,7 +30,15 @@ extends Node
 #     apontando a porta de volta;
 #   * com o jogo pausado, o relógio não corre;
 #   * com uma SetaGuia da fase na tela, o guia fica quieto;
-#   * o F3 do modo dev mostra a seta na hora.
+#   * o F3 do modo dev mostra a seta na hora;
+#   * com a amostra gelada (levar_amostra, com pressa), a seta entra na hora,
+#     mesmo com a paciência comprida, e não sai no meio do caminho — só na
+#     chegada;
+#   * no telhado do laboratório (world1), antes do H₂: a seta aponta a gaiola
+#     do hidrogênio, nunca o mirante (mesmo com a dica da caixa na lista);
+#     com o H₂, ela aponta a caixa na hora; ao lado da caixa, sai dela
+#     apontando para a esquerda (o pé da árvore do mirante); afastando-se,
+#     volta para a caixa; com a caixa no DestinoDaCaixa, a vez é do O₂.
 
 const LAB := PlantaDoMapa.LAB
 const WORLD1 := PlantaDoMapa.WORLD1
@@ -41,6 +49,7 @@ const PATIO := PlantaDoMapa.PATIO
 const CORREDOR := PlantaDoMapa.CORREDOR_TORRE
 const RUA := PlantaDoMapa.RUA
 const COMPRESSOR := PlantaDoMapa.COMPRESSOR
+const DESTILACAO := PlantaDoMapa.DESTILACAO
 const TELHADO := PlantaDoMapa.TELHADO
 const SUBSOLO := PlantaDoMapa.SUBSOLO
 
@@ -70,11 +79,15 @@ func _rodar() -> void:
 	_testar_mapa_contra_as_cenas()
 	_testar_objetivos()
 	_testar_caminhos()
+	# Antes de qualquer visita ao laboratório: entrar nele cumpre uma etapa
+	# do prólogo lá adiante, e a do H₂ e do O₂ sairia da lista.
+	await _testar_telhado_do_world1()
 	await _testar_corredor()
 	await _testar_laboratorio()
 	await _testar_cena_errada()
 	await _testar_pausa_e_seta_da_fase()
 	await _testar_f3()
+	await _testar_amostra_com_pressa()
 	print("\n>>> %s <<<" % ("TUDO OK" if _falhas == 0 else "%d FALHA(S)" % _falhas))
 	get_tree().quit(1 if _falhas > 0 else 0)
 
@@ -359,6 +372,123 @@ func _testar_f3() -> void:
 	Input.parse_input_event(tecla)
 	await _quadros(3)
 	_checar(_seta().mostrando(), "o F3 mostra a seta na hora")
+
+
+func _testar_amostra_com_pressa() -> void:
+	print("\n--- COM A AMOSTRA GELADA: A SETA NA HORA, O CAMINHO TODO ---")
+	# A paciência comprida: com pressa, ela não conta.
+	_zerar(25.0, 10.0)
+	MissaoNitrogenio.amostra = GasFechado.new(1.0, 3.0, 80.0)
+	await _abrir(COMPRESSOR)
+	await _segundos(1.0)  # a sala clareia
+	var player := _player()
+	var porta := get_tree().current_scene.get_node("PortaRua") as Node2D
+	player.global_position.x = 1080.0
+	GuiaDeCaminho.esquecer()
+	await _quadros(4)
+	var estado := GuiaDeCaminho.estado()
+	_checar(estado.objetivo == "levar_amostra" and estado.caminho == [RUA, DESTILACAO] and estado.ponto == "PortaRua",
+		"com a amostra gelada, o caminho é a coluna, pela porta da rua (%s, %s, %s)"
+		% [estado.objetivo, _nomes(estado.caminho), estado.ponto])
+	_checar(estado.mostrando and _seta().mostrando(),
+		"a seta aparece na hora, sem esperar a paciência (%.0f s)" % GuiaDeCaminho.paciencia)
+
+	# Andando para a porta: bem mais que o avanço que faria a seta sair, até
+	# quase o raio de chegada (o portão é largo: a caixa dele vem longe).
+	var partida := player.global_position.x
+	var ficou := true
+	var quadros := 0
+	Input.action_press(&"ui_left")
+	while GuiaDeCaminho._distancia_ate(player, GuiaDeCaminho._ponto) > GuiaDeCaminho.raio_de_chegada + 16.0 \
+			and quadros < 900:
+		await get_tree().process_frame
+		quadros += 1
+		if ficou and not GuiaDeCaminho.estado().mostrando:
+			ficou = false
+			print("        (a seta saiu com a Cacau em x = %.0f: %s)" % [player.global_position.x, GuiaDeCaminho.descrever()])
+	Input.action_release(&"ui_left")
+	var andou := partida - player.global_position.x
+	_checar(ficou and andou > GuiaDeCaminho.avanco_para_sumir,
+		"andando %.0f px para a porta, a seta fica o caminho inteiro (sem pressa sairia com %.0f)"
+		% [andou, GuiaDeCaminho.avanco_para_sumir])
+
+	# Colada na porta, ela sai: o E da porta já aparece.
+	player.global_position.x = porta.global_position.x
+	await _quadros(4)
+	_checar(not GuiaDeCaminho.estado().mostrando, "na porta, a seta sai")
+	MissaoNitrogenio.amostra = null
+
+
+func _testar_telhado_do_world1() -> void:
+	print("\n--- NO TELHADO DO LABORATÓRIO (WORLD1): A GAIOLA, A CAIXA, O MIRANTE ---")
+	EstadoMundo.revelou_dr_chico = false
+	# A missão dada (a primeira conversa com o cientista).
+	var missao := RoteiroObjetivos.CIENTISTA_WORLD1 + ":plataforma"
+	EstadoMundo._feitos[missao] = true
+	_zerar(1.5, 1.0)
+	await _abrir(WORLD1)
+	await _segundos(0.6)
+	var cena := get_tree().current_scene
+	var player := _player()
+	var caixa := cena.get_node("Caixa") as Caixa
+	var gaiola := cena.get_node(String(GuiaDeCaminho.ALVOS["h2"])) as Node2D
+	var destino := cena.get_node_or_null(String(GuiaDeCaminho.ARRASTAR["caixa"]["destino"])) as Node2D
+	_checar(destino != null and cena.get_node_or_null(String(GuiaDeCaminho.ARRASTAR["caixa"]["objeto"])) == caixa,
+		"o objeto e o destino de arrastar existem na cena (%s)" % GuiaDeCaminho.ARRASTAR["caixa"])
+	if destino == null:
+		return
+	# A dica da caixa já na lista (ela encostou na caixa), mas ainda sem o H₂.
+	EstadoMundo.marcar_feito(caixa, Caixa.MARCA_EMPURRADA)
+	player.global_position = Vector2(gaiola.global_position.x - 40.0, caixa.global_position.y - 40.0)
+	await _segundos(0.6)
+	var estado := GuiaDeCaminho.estado()
+	_checar(estado.objetivo == "h2" and estado.ponto == GuiaDeCaminho.ALVOS["h2"],
+		"sem o H₂, a vez é da gaiola do hidrogênio, mesmo com a caixa e o O₂ na lista (%s, %s)"
+		% [estado.objetivo, estado.ponto])
+	# Do outro lado da caixa, longe da gaiola.
+	player.global_position.x = caixa.global_position.x - 200.0
+	await _segundos(GuiaDeCaminho.paciencia + 0.5)
+	_checar(_seta().mostrando() and _seta().direcao == SetaGo.Direcao.BAIXO,
+		"parada no telhado, a seta aparece em cima da gaiola — nunca para a esquerda, no mirante (direção %d)"
+		% _seta().direcao)
+
+	# Pegou o H₂ (o puzzle resolvido e o cilindro na mochila).
+	EstadoMundo._feitos[RoteiroObjetivos.ITEM_H2] = true
+	player.global_position.x = caixa.global_position.x - 280.0
+	await _segundos(0.5)
+	estado = GuiaDeCaminho.estado()
+	_checar(estado.objetivo == "caixa" and estado.ponto == "Caixa" and _seta().mostrando()
+		and _seta().direcao == SetaGo.Direcao.BAIXO and not estado.saindo_do_objeto,
+		"com o H₂, a seta vai na hora para a caixa, apontando para ela (%s, %s)" % [estado.objetivo, estado.ponto])
+
+	# Ao lado da caixa: a seta sai dela, para o lado do destino.
+	var lado := GuiaDeCaminho._caixa_do_ponto(GuiaDeCaminho._ponto).end.x
+	player.global_position.x = lado + 10.0
+	await _segundos(0.4)
+	var na_tela := get_viewport().get_canvas_transform() * GuiaDeCaminho._caixa_do_ponto(GuiaDeCaminho._ponto)
+	_checar(GuiaDeCaminho.estado().saindo_do_objeto and _seta().direcao == SetaGo.Direcao.ESQUERDA
+		and _seta().ponta.x < na_tela.position.x and absf(_seta().ponta.y - na_tela.get_center().y) < 2.0,
+		"ao lado da caixa, a seta sai dela apontando para a esquerda, para o mirante (ponta em %s, caixa de %.0f a %.0f)"
+		% [_seta().ponta.round(), na_tela.position.x, na_tela.end.x])
+	player.global_position.x = lado + (GuiaDeCaminho.perto_do_objeto + GuiaDeCaminho.longe_do_objeto) * 0.5
+	await _segundos(0.3)
+	_checar(GuiaDeCaminho.estado().saindo_do_objeto,
+		"um passo para trás, ainda perto: a seta não fica trocando")
+	player.global_position.x = lado + GuiaDeCaminho.longe_do_objeto + 60.0
+	await _segundos(0.3)
+	_checar(not GuiaDeCaminho.estado().saindo_do_objeto and _seta().direcao == SetaGo.Direcao.BAIXO,
+		"afastando-se da caixa, a seta volta para ela")
+
+	# A caixa no pé da árvore: a vez é do O₂, lá em cima.
+	caixa.global_position = destino.global_position
+	await _segundos(0.6)
+	estado = GuiaDeCaminho.estado()
+	_checar(estado.objetivo == "o2" and estado.ponto == GuiaDeCaminho.ALVOS["o2"],
+		"com a caixa no destino, a vez é do O₂, no alto do mirante (%s, %s)" % [estado.objetivo, estado.ponto])
+
+	EstadoMundo._feitos.erase(missao)
+	EstadoMundo._feitos.erase(RoteiroObjetivos.ITEM_H2)
+	EstadoMundo.revelou_dr_chico = true
 
 
 # ─────────────────────────────────────────────────────────────

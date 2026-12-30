@@ -10,11 +10,16 @@ extends Node
 #   2. o nome do jogo (ui/titulo_do_jogo.gd) acende no céu, e a bossa nova do
 #      world1 entra junto, de uma vez, já no volume normal;
 #   3. a câmera desce devagar (o plano de grua do CameraJogador) até o lugar
-#      onde a Cacau vai entrar, e o nome apaga no caminho;
+#      onde a Cacau vai entrar, e o nome apaga no caminho. Com ele sumindo,
+#      um bando de pássaros atravessa o céu, cantando (grupo Pássaros);
 #   4. a Cacau entra correndo pela esquerda até "destino_x", sozinha, sem
 #      controle;
 #   5. ela para: o controle, o HUD e o aviso de "Pressione ... para
 #      movimentar-se" (BotaoMoviment) voltam.
+#
+# É uma cutscene: as faixas pretas de cinema (scripts/ui/faixas_de_cinema.gd)
+# já estão na tela quando ela clareia e saem durante a corrida, terminando de
+# sair no instante em que ela para — o HUD volta com a tela já sem elas.
 #
 # Só acontece na chegada pela introdução (EstadoMundo.abertura_pendente): a
 # fase recarregada depois de uma morte, a volta do laboratório e a cena aberta
@@ -30,6 +35,17 @@ const TituloDoJogo := preload("res://scripts/ui/titulo_do_jogo.gd")
 ## A camada do nome do jogo: por cima do mundo e do HUD, embaixo da cortina de
 ## troca de cena (TransicaoDeCena, na 120).
 const CAMADA_DO_TITULO := 50
+const FaixasDeCinema := preload("res://scripts/ui/faixas_de_cinema.gd")
+## Quanto as faixas de cinema levam para sair (acabam junto com a corrida).
+const SAIDA_DAS_FAIXAS := 0.8
+const BandoDePassaros := preload("res://scripts/luz/bando_de_passaros.gd")
+## O canto deles. O arquivo tem 50 s, com pausas: daqui a uns 10 s é uma frase
+## inteira, sem buraco.
+const CANTO := preload("res://sounds/passaros.mp3")
+const COMECO_DO_CANTO := 6.3
+## O canto cresce quando o bando entra e some enquanto a Cacau corre.
+const ENTRADA_DO_CANTO := 1.2
+const SAIDA_DO_CANTO := 3.0
 
 ## As partes da abertura, na ordem.
 enum Etapa { NADA, TITULO, DESCIDA, CORRIDA, FIM }
@@ -71,10 +87,25 @@ signal terminou
 ## Cacau começa a correr. A borda só fica coberta pelas árvores bem no fim.
 @export_range(0.0, 1.0, 0.01) var acendem_na_descida: float = 0.92
 
+@export_group("Pássaros")
+## O fundo da fase, onde o bando voa, por trás das nuvens grandes.
+@export var fundo: NodePath = ^"../BG"
+## Em que ponto da descida (0 a 1) eles entram, pela esquerda. O nome do jogo já
+## está sumindo.
+@export_range(0.0, 1.0, 0.01) var passaros_na_descida: float = 0.25
+## A altura em que entram, em frações da tela (0 = o alto). Eles sobem um pouco
+## na tela conforme a câmera desce, como as nuvens.
+@export_range(0.0, 1.0, 0.01) var altura_dos_passaros: float = 0.36
+## Pixels do mundo por segundo.
+@export var velocidade_dos_passaros: float = 84.0
+@export_range(-40.0, 6.0, 0.5, "suffix:dB") var volume_dos_passaros_db: float = -10.0
+
 var _etapa := Etapa.NADA
 var _titulo: TituloDoJogo
 var _cortina: FadeTela
 var _hud_escondido := false
+var _faixas: FaixasDeCinema
+var _canto: AudioStreamPlayer
 
 
 func _ready() -> void:
@@ -151,6 +182,7 @@ func _abrir(player) -> void:
 	_etapa = Etapa.DESCIDA
 	create_tween().tween_property(_titulo, "alfa", 0.0, apagar_o_titulo) \
 		.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	_soltar_os_passaros()
 	if not escondidas.is_empty():
 		var volta := create_tween().set_parallel(true)
 		for no in escondidas:
@@ -165,12 +197,17 @@ func _abrir(player) -> void:
 
 	# 4. A Cacau entra correndo.
 	_etapa = Etapa.CORRIDA
+	_tirar_as_faixas_na_chegada(player)
+	_calar_os_passaros()
 	await player.recuar_ate_x(destino_x)
 	if not is_inside_tree():
 		return
 
 	# 5. Ela parou: o jogo começa.
 	_etapa = Etapa.FIM
+	if is_instance_valid(_faixas) and _faixas.entrada >= 1.0:
+		# A corrida acabou antes da hora (um esbarrão): saem agora.
+		_faixas.sair(0.3)
 	_mostrar_o_hud()
 	if no_aviso:
 		no_aviso.modulate.a = 0.0
@@ -190,6 +227,49 @@ func _esconder_o_que_nao_se_ve_do_alto() -> Array[CanvasItem]:
 	return escondidas
 
 
+## O bando entra no BG, por trás das nuvens grandes, e espera a vez. Ele se
+## desfaz sozinho quando sai do outro lado da tela.
+func _soltar_os_passaros() -> void:
+	var bg := get_node_or_null(fundo) as ParallaxBackground
+	if bg == null:
+		return
+	var espera := descida * passaros_na_descida
+	var bando := BandoDePassaros.new()
+	bando.name = "Passaros"
+	bando.arte = "birds2.png"
+	bando.espera = espera
+	bando.entrada = Vector2(0.0, altura_dos_passaros)
+	bando.velocidade = Vector2(velocidade_dos_passaros, -2.0)
+	bando.distancia = 0.3
+	bando.sombra = 0.45
+	bg.add_child(bando)
+	# Um nada mais perto que o céu e as nuvens (0,1) e mais longe que a serra (0,2).
+	bando.motion_scale = Vector2(0.05, 0.12)
+	var nuvens := bg.get_node_or_null(^"Nuvens")
+	if nuvens != null:
+		bg.move_child(bando, nuvens.get_index())
+
+	_canto = AudioStreamPlayer.new()
+	_canto.name = "CantoDosPassaros"
+	_canto.stream = CANTO
+	_canto.volume_db = volume_dos_passaros_db
+	add_child(_canto)
+	if not await _esperar(espera):
+		return
+	_canto.volume_linear = 0.0
+	_canto.play(COMECO_DO_CANTO)
+	create_tween().tween_property(_canto, "volume_linear", db_to_linear(volume_dos_passaros_db), ENTRADA_DO_CANTO)
+
+
+## O canto vai embora enquanto a Cacau corre.
+func _calar_os_passaros() -> void:
+	if not is_instance_valid(_canto):
+		return
+	var saida := create_tween()
+	saida.tween_property(_canto, "volume_linear", 0.0, SAIDA_DO_CANTO)
+	saida.tween_callback(_canto.queue_free)
+
+
 ## O nome do jogo, apagado, numa camada por cima de tudo (menos da cortina).
 func _por_o_titulo() -> void:
 	var camada := CanvasLayer.new()
@@ -207,6 +287,25 @@ func _esconder_o_hud(cena: Node) -> void:
 	_cortina = FadeTela.criar(cena)
 	_cortina.esconder_huds(cena)
 	_hud_escondido = true
+	# Depois do esconder_huds (ele apagaria as faixas também). Já nascem
+	# inteiras: a cena abre de uma tela preta.
+	_faixas = FaixasDeCinema.new()
+	_faixas.entrada = 1.0
+	if cena.is_node_ready():
+		cena.add_child(_faixas)
+	else:
+		cena.add_child.call_deferred(_faixas)
+
+
+## As faixas saem durante a corrida e acabam de sair quando ela para.
+func _tirar_as_faixas_na_chegada(player) -> void:
+	if not is_instance_valid(_faixas):
+		return
+	var corrida := absf(destino_x - player.global_position.x) / maxf(float(player.speed), 1.0)
+	if not await _esperar(maxf(corrida - SAIDA_DAS_FAIXAS, 0.0)):
+		return
+	if is_instance_valid(_faixas) and _faixas.entrada >= 1.0:
+		_faixas.sair(minf(SAIDA_DAS_FAIXAS, corrida))
 
 
 func _mostrar_o_hud() -> void:

@@ -178,6 +178,10 @@ func ao_barrar_a_saida() -> void:
 ## Tira a plataforma e o tubo do "Cenario 2" (ver bloco_de_tiles.gd), põe o
 ## piso em que se pisa e deixa a plataforma parada: lá no alto até a primeira
 ## descida, lá embaixo depois dela.
+## As medidas do Inspector são as da cena com o nó raiz em (0, 0). Se ele for
+## arrastado, tudo vai junto (o "global_position" somado aqui embaixo): sem isso
+## o recorte pegava as colunas erradas, meia plataforma ficava para trás e a
+## Cacau descia ao lado dela.
 func _montar_elevador() -> void:
 	var camada := get_node_or_null(camada_do_elevador) as TileMapLayer
 	if camada == null:
@@ -185,10 +189,10 @@ func _montar_elevador() -> void:
 	# O tubo antes: assim a plataforma é desenhada por cima dele.
 	var area_do_tubo := Rect2(area_do_elevador.position.x, area_do_elevador.end.y,
 		area_do_elevador.size.x, chao_do_elevador - area_do_elevador.end.y)
-	_tubo = BlocoDeTiles.recortar(self, "TuboDoElevador", [camada], area_do_tubo)
-	_tubo.estender_colunas_para_cima(minf(topo_do_percurso + area_do_elevador.size.y,
+	_tubo = BlocoDeTiles.recortar(self, "TuboDoElevador", [camada], _no_mundo(area_do_tubo))
+	_tubo.estender_colunas_para_cima(global_position.y + minf(topo_do_percurso + area_do_elevador.size.y,
 		area_do_elevador.end.y))
-	_plataforma = BlocoDeTiles.recortar(self, "ElevadorDeCarga", [camada], area_do_elevador)
+	_plataforma = BlocoDeTiles.recortar(self, "ElevadorDeCarga", [camada], _no_mundo(area_do_elevador))
 	if _plataforma.celulas() == 0:
 		push_warning("Fase2Torre: nenhum tile do elevador dentro da Area Do Elevador.")
 
@@ -253,7 +257,12 @@ func _passo_da_chegada(d: float, cacau: CharacterBody2D) -> void:
 func _por_elevador_em(d: float) -> void:
 	_plataforma.deslocamento = d
 	# O tubo só aparece da base da plataforma para baixo.
-	_tubo.cortar_acima_de(area_do_elevador.end.y + d)
+	_tubo.cortar_acima_de(global_position.y + area_do_elevador.end.y + d)
+
+
+## Um retângulo da cena (o do Inspector) no mundo.
+func _no_mundo(area: Rect2) -> Rect2:
+	return Rect2(global_position + area.position, area.size)
 
 
 ## Parada: a base da plataforma no chão.
@@ -270,7 +279,7 @@ func _deslocamento_em_cima() -> float:
 func _onde_ela_fica(cacau: CharacterBody2D, d: float) -> Vector2:
 	var piso := area_do_elevador.position.y + altura_do_piso + d
 	var dos_pes: float = cacau.global_position.y - cacau.altura_dos_pes()
-	return Vector2(area_do_elevador.get_center().x, piso + dos_pes)
+	return global_position + Vector2(area_do_elevador.get_center().x, piso + dos_pes)
 
 
 ## O elevador da rua: a plataforma e o tubo (para o teste e o modo dev).

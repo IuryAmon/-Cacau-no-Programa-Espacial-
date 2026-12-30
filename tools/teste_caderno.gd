@@ -139,6 +139,18 @@ func _testar_paginas() -> void:
 	var marcas_escritas := PackedStringArray()
 	var desenhos_fora := PackedStringArray()
 	var desenhos := 0
+	# O caderno só tem as tintas dele (as artes das páginas à parte). A exceção
+	# é o balanceamento, com as cores do puzzle do foguete nas esferas, nas
+	# setas e no fundo da tela desenhada. E o texto não tem os sinais de texto
+	# feito por máquina: dois-pontos, ponto e vírgula, travessão e reticências
+	# de um caractere só.
+	var tintas := [FaceCaderno.TINTA, FaceCaderno.TINTA_TITULO, FaceCaderno.TINTA_FRACA, FaceCaderno.PAPEL]
+	var com_as_do_puzzle: Array = tintas.duplicate()
+	for cores in [FaceCaderno.CORES_H, FaceCaderno.CORES_O, FaceCaderno.CORES_SETA_APERTADA.values(),
+			FaceCaderno.CORES_SETA_SOLTA.values(), [FaceCaderno.FUNDO_DA_TELA]]:
+		com_as_do_puzzle.append_array(cores)
+	var cores_de_fora := PackedStringArray()
+	var sinais := PackedStringArray()
 	for p in paginas.size():
 		_checar(not (paginas[p][0].is_empty() and paginas[p][1].is_empty()),
 			"página %d escrita" % (p + 1))
@@ -148,9 +160,15 @@ func _testar_paginas() -> void:
 				continue
 			var face := _face_montada(dados, p, lado)
 			var itens := face.montar()
+			var aceitas: Array = com_as_do_puzzle if _desenha_moleculas(dados) else tintas
 			for item in itens:
+				if item.has("cor") and not item["cor"] in aceitas:
+					cores_de_fora.append("%d%s: %s" % [p, "ED"[lado], item["cor"].to_html(false)])
 				if not item.has("texto"):
 					continue
+				for sinal in [":", ";", "—", "–", "…"]:
+					if sinal in String(item["texto"]):
+						sinais.append(item["texto"])
 				var limite: Rect2 = item.get("limite", face.area_util())
 				if not limite.encloses(FaceCaderno.caixa_do_texto(item)):
 					fora.append(item["texto"])
@@ -184,6 +202,9 @@ func _testar_paginas() -> void:
 			face.free()
 	_checar(fora.is_empty(), "todo texto cabe no papel, e o nome no vão da caixa %s" % [fora])
 	_checar(desenhos_fora.is_empty(), "todo desenho cabe dentro da margem (%d itens) %s" % [desenhos, desenhos_fora])
+	_checar(cores_de_fora.is_empty(),
+		"tudo nas tintas do caderno: a tinta, a do título, a fraca e o papel %s" % [cores_de_fora])
+	_checar(sinais.is_empty(), "nenhum texto com dois-pontos, ponto e vírgula, travessão ou … %s" % [sinais])
 	_checar(faltando.is_empty(), "toda letra existe na fonte [%s]" % faltando)
 	_checar(marcas_escritas.is_empty(), "todo {nome} virou ícone e todo *destaque*, cor %s" % [marcas_escritas])
 	_checar(cantos.is_empty(),
@@ -203,7 +224,7 @@ func _testar_paginas() -> void:
 	var citacao := String(epigrafe.get("texto", ""))
 	_checar(epigrafe.get("tipo") == "epigrafe" and paginas[1][1].is_empty() \
 		and citacao.begins_with("“Equipado com seus cinco sentidos,") and citacao.ends_with("de ciência.”") \
-		and epigrafe.get("autoria") == ["— Edwin Hubble"],
+		and epigrafe.get("autoria") == ["Edwin Hubble"],
 		"a segunda tem a epígrafe do Hubble à esquerda, entre aspas, e a direita em branco")
 	var curta := _epigrafe_montada(epigrafe, 1, 0)
 	_checar(_autoria_embaixo(curta["citacao"], curta["autoria"]),
@@ -355,6 +376,15 @@ func _face_montada(dados: Dictionary, pagina: int, lado: int) -> FaceCaderno:
 	face.dados = dados
 	face.numero = PaginasCaderno.numero(pagina, lado)
 	return face
+
+
+## A face desenha moléculas ou a tela do balanceamento? Só nela entram as cores
+## do puzzle do foguete.
+func _desenha_moleculas(dados: Dictionary) -> bool:
+	for bloco in dados.get("blocos", []):
+		if String(bloco.get("desenho", "")) in ["balanceamento", "equacao", "moleculas"]:
+			return true
+	return false
 
 
 ## Os textos de uma epígrafe montada: {"citacao": as linhas, "autoria": as da

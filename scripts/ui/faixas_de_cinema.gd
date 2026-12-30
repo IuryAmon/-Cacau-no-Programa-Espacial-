@@ -3,7 +3,19 @@ extends CanvasLayer
 # --- AS FAIXAS DE CINEMA ---
 #
 # As duas tarjas pretas, em cima e embaixo, que entram deslizando quando uma
-# cena vira filme (o lançamento no telhado da fase 2) e saem no fim.
+# cena vira filme e saem no fim. TODA cutscene do jogo usa (pedido do usuário
+# em 2026-11-19, depois de ver o lançamento):
+#
+#   a abertura no world1 (o nome no céu)   scripts/abertura_da_historia.gd
+#   o foguete visto do mirante e o pôr do sol  scripts/colisao_cena_foguete.gd
+#   a revelação do Dr. Chico no laboratório    scripts/cutscene_final_fase.gd
+#   a noite caindo com o carvão no forno   scripts/fases/retorta.gd
+#   o lançamento no telhado da fase 2      scripts/fases/lancamento_no_telhado.gd
+#
+# Cutscene nova: esconda o HUD (FadeTela.esconder_huds), ponha as faixas na
+# cena e chame entrar(); no fim, await sair() e só então devolva o HUD e o
+# controle. A cena que abre de uma tela preta põe "entrada = 1.0" antes do
+# add_child: as faixas já nascem inteiras.
 #
 # Ficam no layer 0, como a cortina do FadeTela: por cima do mundo e por baixo
 # do Dialogic (layer 1), então a caixa de fala aparece por cima delas. Quem as

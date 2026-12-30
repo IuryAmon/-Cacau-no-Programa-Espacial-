@@ -7897,7 +7897,7 @@ debug_color = Color(7.508397e-06, 0.58071315, 0.8015938, 0.41960785)
 
 [node name="Player" parent="." unique_id=392803900 instance=ExtResource("7_o24d1")]
 z_index = 2
-position = Vector2(848, 130)
+position = Vector2(4691, -110)
 zoom_da_camera = 1.35
 
 [node name="Area2D" type="Area2D" parent="." unique_id=70551546]
@@ -8166,6 +8166,9 @@ position = Vector2(5872, 98)
 [node name="Caixa" parent="." unique_id=1367361575 instance=ExtResource("39_lboj7")]
 z_index = 2
 position = Vector2(6704, -646)
+
+[node name="DestinoDaCaixa" type="Marker2D" parent="." unique_id=92000040]
+position = Vector2(4684, 160)
 
 [node name="Espinho" parent="." unique_id=1632839429 instance=ExtResource("43_447er")]
 position = Vector2(1128, 274)

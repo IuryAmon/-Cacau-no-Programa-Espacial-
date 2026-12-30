@@ -114,8 +114,9 @@ const APROXIMACAO_DO_SUSPENSE := 2.8
 const VOLTA_PARA_O_CEU := 2.6
 ## Altura do pulinho de susto no "EU?! PRA LUA?!" (px).
 const PULINHO_DO_SUSTO := 12.0
-## Quanto tempo o balão "?!" fica no ar antes de começar a sumir (s).
-const TEMPO_DO_SUSTO := 1.1
+## Depois do pulinho, quanto o balão "?!" fica no ar antes de sair a fala (s).
+## Ele só some quando ela muda de fala.
+const PAUSA_DO_SUSTO := 0.55
 ## Do balão: onde fica a ponta do rabinho, no desenho dele (sem escala).
 const PONTA_DO_BALAO := Vector2(12.0, 0.0)
 const ESCALA_DO_BALAO := 0.6
@@ -141,6 +142,7 @@ var _centro := Vector2.ZERO
 var _centro_do_ceu := Vector2.ZERO
 var _folego: Tween
 var _virando := false
+var _balao_do_susto: AnimatedSprite2D
 var _desde_a_ignicao := -1.0
 var _som_chegou := false
 var _huds_escondidos := false
@@ -492,6 +494,14 @@ func _exclamar() -> void:
 ## no mesmo lugar e tamanho dos balões dela (o ExclamacaoFoguete), por
 ## "segundos" e com a entrada e a saída do PopupFX.
 func _balao_de_emote(textura: Texture2D, nome: String, segundos: float) -> void:
+	var balao := _criar_balao(textura, nome)
+	await _esperar(segundos)
+	await _tirar_balao(balao)
+
+
+## Põe o balão em cima da Cacau (com a entrada do PopupFX) e o devolve; ele
+## fica até alguém chamar _tirar_balao.
+func _criar_balao(textura: Texture2D, nome: String) -> AnimatedSprite2D:
 	var quadros := SpriteFrames.new()
 	quadros.set_animation_loop(&"default", true)
 	quadros.set_animation_speed(&"default", 3.0)
@@ -511,7 +521,10 @@ func _balao_de_emote(textura: Texture2D, nome: String, segundos: float) -> void:
 	balao.scale = molde.scale if molde else Vector2(1.5, 1.5)
 	_cacau.add_child(balao)
 	PopupFX.mostrar(balao)
-	await _esperar(segundos)
+	return balao
+
+
+func _tirar_balao(balao: Node) -> void:
 	if is_instance_valid(balao):
 		await PopupFX.esconder(balao)
 	if is_instance_valid(balao):
@@ -536,18 +549,20 @@ func suspense() -> void:
 
 ## Evento "do" da timeline, logo ANTES do "EU?! PRA LUA?!": de susto, ela
 ## vira para ele num pulinho e solta o balão "?!"; só depois sai a fala (a
-## timeline espera).
+## timeline espera). O balão fica na cabeça dela a fala inteira e só sai
+## quando ela muda de fala (no começo da comemoração).
 func virar_para_ele() -> void:
 	if _cacau == null or _virando:
 		return
 	_virando = true
 	if _sprite_cacau:
 		_sprite_cacau.flip_h = true
-	_balao_de_emote(EMOTE_SUSTO, "SustoDoLancamento", TEMPO_DO_SUSTO)
+	if not is_instance_valid(_balao_do_susto):
+		_balao_do_susto = _criar_balao(EMOTE_SUSTO, "SustoDoLancamento")
 	await _pulinho(PULINHO_DO_SUSTO, 0.34)
 	_virando = false
-	# O balão segue no ar mais um instante; a fala sai com ele indo embora.
-	await _esperar(maxf(TEMPO_DO_SUSTO - 0.55, 0.0))
+	# Um instante com o balão no ar antes de sair a fala.
+	await _esperar(PAUSA_DO_SUSTO)
 
 
 ## Evento "do" da timeline, logo depois do "EU?! PRA LUA?!": a caixa de fala
@@ -559,6 +574,9 @@ func comemorar() -> void:
 	# O pulinho do susto ainda no ar: espera ela pousar (os dois mexem no y).
 	while _virando and is_inside_tree():
 		await _esperar(0.05)
+	# Ela mudou de fala: o "?!" sai junto com a caixa.
+	_tirar_balao(_balao_do_susto)
+	_balao_do_susto = null
 	await _esconder_dialogo()
 	if _sprite_cacau:
 		_sprite_cacau.flip_h = true
@@ -720,6 +738,9 @@ func _soltar_a_cacau() -> void:
 # dela volta ao normal.
 func _exit_tree() -> void:
 	_restaurar_retratos()
+	# O "?!" é filho da Cacau: não fica preso na cabeça dela.
+	if is_instance_valid(_balao_do_susto):
+		_balao_do_susto.queue_free()
 	if _acabou:
 		return
 	if _huds_escondidos and is_inside_tree():

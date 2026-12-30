@@ -315,16 +315,38 @@ func _testar_elevador_do_telhado() -> void:
 	_checar(cabine.celulas() > 0 and nomes.has("Cenario") and nomes.has("Terreno") and nomes.has("Frente"),
 		"o elevador do telhado: a cabine sai das camadas de tile (%d tiles: %s)" % [cabine.celulas(), ", ".join(nomes)])
 	var sobrou := 0
+	var do_fundo := 0
 	for camada in telhado.find_children("*", "TileMapLayer", true, false):
 		if camada.owner != telhado:
 			continue
 		for celula in camada.get_used_cells():
 			if area.has_point(camada.to_global(camada.map_to_local(celula))):
-				sobrou += 1
+				if telhado.e_fundo_do_poco(camada):
+					do_fundo += 1
+				else:
+					sobrou += 1
 	_checar(sobrou == 0, "   e nenhum tile dela fica para trás nas camadas")
+	_checar(not nomes.any(func(nome: String) -> bool:
+			var origem := telhado.get_node_or_null(nome) as TileMapLayer
+			return origem != null and telhado.e_fundo_do_poco(origem)),
+		"   o fundo do poço (camadas abaixo do z %d, %d tiles na área) fica parado, fora da cabine"
+			% [telhado.z_do_fundo_do_poco, do_fundo])
 	for copia in cabine.copias():
 		if copia.name == "Frente":
 			_checar(copia.z_index > player.z_index, "   a grade da frente da cabine continua na frente da Cacau")
+
+	# O tubo que sustenta a cabine (os pés de metal embaixo dela), como o da rua.
+	var tubo_do_telhado: BlocoDeTiles = telhado.tubo_do_elevador()
+	var area_do_tubo: Rect2 = telhado.area_do_tubo()
+	var camada_do_tubo := telhado.get_node(telhado.camada_do_tubo) as TileMapLayer
+	var tubo_parado := camada_do_tubo.get_used_cells().filter(func(celula: Vector2i) -> bool:
+		return area_do_tubo.has_point(camada_do_tubo.to_global(camada_do_tubo.map_to_local(celula))))
+	_checar(tubo_do_telhado != null and tubo_do_telhado.celulas() > 0 and tubo_parado.is_empty(),
+		"   o tubo embaixo dela (os pés de metal) sai do %s e vira o TuboDoElevador (%d tiles; %d ficaram)"
+			% [camada_do_tubo.name, tubo_do_telhado.celulas() if tubo_do_telhado else 0, tubo_parado.size()])
+	if tubo_do_telhado:
+		_checar(is_equal_approx(tubo_do_telhado.corte_acima(), area.end.y),
+			"   parado, o tubo aparece inteiro, da base da cabine para baixo (y = %.0f)" % tubo_do_telhado.corte_acima())
 
 	player.global_position.x = area.get_center().x + 25.0
 	await get_tree().physics_frame
@@ -337,8 +359,30 @@ func _testar_elevador_do_telhado() -> void:
 	_checar(not player.pode_se_mover and cabine.deslocamento > 0.0
 			and absf(player.global_position.x - area.get_center().x) < 1.0,
 		"   com o cilindro na mochila, ela vai para o meio e a cabine afunda com ela")
+	if tubo_do_telhado:
+		_checar(is_equal_approx(tubo_do_telhado.corte_acima(), area.end.y + cabine.deslocamento),
+			"   e consome o tubo: ele só aparece da base dela para baixo (corte em y = %.0f, a base em %.0f)"
+				% [tubo_do_telhado.corte_acima(), area.end.y + cabine.deslocamento])
 	_checar(player.altura_do_corte() > telhado.topo_do_muro_da_frente,
 		"   o corte do sprite dela desce junto com a cabine (y = %.0f)" % player.altura_do_corte())
+	# As camadas paradas que ficam atrás da Cacau (o Cenario, o Terreno).
+	var parado := -INF
+	for camada in telhado.find_children("*", "TileMapLayer", true, false):
+		var z := BlocoDeTiles._z_no_mundo(camada)
+		if camada.owner == telhado and not cabine.is_ancestor_of(camada) and z < player.z_index:
+			parado = maxf(parado, z)
+	var mais_funda := INF
+	var mais_alta_atras := -INF
+	for copia in cabine.copias():
+		var z := BlocoDeTiles._z_no_mundo(copia)
+		mais_funda = minf(mais_funda, z)
+		if copia.name != "Frente":  # a grade da frente fica na frente dela, de propósito
+			mais_alta_atras = maxf(mais_alta_atras, z)
+	_checar(mais_funda > parado and mais_alta_atras < player.z_index,
+		"   descendo, a cabine passa na frente de tudo o que está parado no poço (z %d) e atrás da Cacau (cabine de z %d a %d)"
+			% [int(parado), int(mais_funda), int(mais_alta_atras)])
+	_checar(cabine.corte_abaixo() >= 639.0,
+		"   e só some abaixo da base da tela (corte em y = %.0f)" % cabine.corte_abaixo())
 	await _esperar(func() -> bool:
 		var cena := get_tree().current_scene
 		return cena != null and cena.scene_file_path == RUA and cena.is_node_ready(), 8.0)
@@ -365,7 +409,49 @@ func _testar_elevador_do_telhado() -> void:
 		% [cacau.altura_dos_pes(), piso])
 	_checar(is_equal_approx(tubo.corte_acima(), rua.chao_do_elevador), "   e o tubo some inteiro, recolhido")
 	_checar(MissaoNitrogenio.elevador_desceu, "   e daqui em diante a rua abre com ele no chão")
+	_conferir_elevador_inteiro(rua, cacau)
+	_checar(rua.position == Vector2.ZERO, "   e a raiz da rua está em (0, 0), de onde contam os limites da câmera (%s)" % rua.position)
+
+	# A raiz arrastada sem querer no editor: o elevador vai junto, inteiro.
+	rua = load(RUA).instantiate()
+	rua.position = Vector2(78, 0)
+	MissaoNitrogenio.chegando_de_elevador = true
+	get_tree().current_scene.queue_free()
+	await _quadros(2)
+	get_tree().root.add_child(rua)
+	get_tree().current_scene = rua
+	await _quadros(3)
+	cacau = _player()
+	await _esperar(func() -> bool: return cacau.pode_se_mover, 8.0)
+	for i in 3:
+		await get_tree().physics_frame
+	_checar(cacau.is_on_floor() and absf(cacau.altura_dos_pes() - piso) < 1.5,
+		"com a raiz da rua fora do lugar, ela ainda desce de pé na plataforma")
+	_conferir_elevador_inteiro(rua, cacau)
 	await _segundos(0.5)
+
+
+## A plataforma da rua saiu inteira do Cenario 2, só ela, e a Cacau está no meio.
+func _conferir_elevador_inteiro(rua: Node, cacau: CharacterBody2D) -> void:
+	var area := Rect2(rua.global_position + rua.area_do_elevador.position, rua.area_do_elevador.size)
+	var colunas := {}
+	var esquerda := INF
+	var direita := -INF
+	for copia: TileMapLayer in rua.plataforma_do_elevador().copias():
+		var meio_tile := copia.tile_set.tile_size.x * 0.5 * copia.global_scale.x
+		for celula in copia.get_used_cells():
+			var x := copia.to_global(copia.map_to_local(celula)).x
+			colunas[celula.x] = true
+			esquerda = minf(esquerda, x - meio_tile)
+			direita = maxf(direita, x + meio_tile)
+	_checar(absf(esquerda - area.position.x) < 1.0 and absf(direita - area.end.x) < 1.0,
+		"   a plataforma está inteira no lugar (x %.0f a %.0f, colunas %s)" % [esquerda, direita, colunas.keys()])
+	var camada := rua.get_node(rua.camada_do_elevador) as TileMapLayer
+	var sobrou := camada.get_used_cells().filter(func(celula: Vector2i) -> bool:
+		return area.has_point(camada.to_global(camada.map_to_local(celula))))
+	_checar(sobrou.is_empty(), "   sem pedaço dela esquecido na parede (%d)" % sobrou.size())
+	_checar(absf(cacau.global_position.x - (esquerda + direita) * 0.5) < 1.0,
+		"   e a Cacau está no meio dela (x %.0f)" % cacau.global_position.x)
 
 
 ## Anda-se para a frente e para trás: os pés da Cacau só pisam dentro da
@@ -488,8 +574,8 @@ func _testar_torre() -> void:
 	var janelas := torre.get_node("Janelas") as TileMapLayer
 	var escala := _escala_das_janelas_do_compressor()
 	var retangulos := _janelas(janelas)
-	_checar(janelas.scale == escala and retangulos.size() == 24,
-		"as 24 janelas da torre na escala das do compressor (%s, a do compressor %s)" % [janelas.scale, escala])
+	_checar(janelas.scale == escala and retangulos.size() == 39,
+		"as 39 janelas da torre (3 por andar, mais 15 no vão do térreo) na escala das do compressor (%d; %s, a do compressor %s)" % [retangulos.size(), janelas.scale, escala])
 	var na_frente: Array[Rect2] = []
 	for porta in ["Andares/Andar0_Terreo/PortaRua", "Andares/Andar7_Topo/PortaTelhado"]:
 		na_frente.append(_retangulo_do_desenho(torre.get_node(porta + "/SpritePorta") as AnimatedSprite2D))

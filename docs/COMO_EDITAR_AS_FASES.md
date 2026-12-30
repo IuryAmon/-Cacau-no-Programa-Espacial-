@@ -379,6 +379,26 @@ que o espaço fica livre.
   `superficie` do TileSet, e a plataforma que se solta leva isso junto — pisar
   nela soa metal (ver `scripts/som_passos.gd`).
 
+## Blocos que quebram (passarela rachada)
+
+O nó **`BlocosQueQuebram`** da torre cobre a fase inteira. Quando ela começa,
+todo tile **rachado** da `Tiles.png` (fonte 4, posições (4, 8) e (5, 8)) pintado
+na camada Terreno vira um bloco que se despedaça um instante depois que a Cacau
+pisa nele, com ela em cima ou não. Correndo dá para atravessar, parada ela cai.
+
+- **Mais blocos:** é só pintar mais tiles rachados. Os lisos da mesma folha,
+  (4, 7) e (5, 7), são chão comum.
+- **Não voltam**, ao contrário das plataformas laranja. Só reaparecem quando a
+  fase recomeça (uma morte, ou sair e entrar), senão quem morresse do outro lado
+  ficava sem caminho.
+- **Só quebra quem pisa.** Encostar, bater por baixo ou passar pelo ar não conta.
+  Depois da pisada nada para a contagem, nem pular, nem sair e voltar.
+- **Mão única**, os lisos e os rachados: dá para subir por baixo e para descer
+  com S + espaço.
+- **Ajustes no nó:** `atraso` (da pisada até ruir, 0,45 s), `tremor_camera`, `largura_do_bloco` e os sons.
+
+Teste: `godot --headless --fixed-fps 60 --path . res://tools/teste_blocos_que_quebram.tscn`
+
 ## Plataforma móvel (parede a parede)
 
 `scenes/fases/componentes/plataforma_movel.tscn` vai e volta na horizontal
@@ -400,6 +420,81 @@ parar um instante em cada ponta. Quem está em cima é carregado junto.
   `PlataformasQueCaem` eles viram plataforma que cai.
 - Na Oficina ela fica no corredor vertical, em y = -608, no lugar de uma das
   plataformas que caíam.
+
+## Canhão a laser (acende e apaga)
+
+`scenes/fases/componentes/canhao_laser.tscn` é a máquina de
+`assets/Lab/Traps/electric_turret.png`. Ela carrega, solta um laser contínuo
+até a parede da frente, apaga e recomeça. Só mata com o raio aceso: o aviso (a
+mira que se fecha) e o apagar não machucam.
+
+- **Posicionar:** a origem é o chão, no meio da máquina. Encoste no topo do
+  piso. `virado_para_esquerda` espelha tudo para a parede da direita.
+- **Alcance:** com `achar_parede` ligado o raio vai até a primeira parede na
+  frente da boca. `comprimento` é o que se vê no editor.
+- **Ritmo:** `tempo_descanso`, `tempo_carga` (o aviso) e `tempo_ligado`. Para
+  dois canhões alternados, use o mesmo ritmo e um `atraso_inicial` em um deles.
+- **Impacto:** `meia_espessura` do raio, `tremor_camera` e `alcance_tremor`.
+- **Cores do raio:** no material do `Raio/Feixe` (`shaders/feixe_canhao.gdshader`).
+- **Sons:** `sounds/canhao_laser_carga.wav` e `canhao_laser_tiro.wav`, feitos dos
+  `charging laser.mp3` e `tiro 2 laser.mp3` no tamanho do ciclo padrão (1,33 s de
+  carga e 2 s de raio). O da carga se encaixa sozinho se `tempo_carga` mudar; o
+  do tiro dura 2 s, e num `tempo_ligado` maior sobra só o zumbido do
+  `Raio/SomLaser`. Volumes nos nós `SomCarga` e `SomDisparo`. De longe ele é
+  mudo: só se ouve a menos de `alcance_som` do raio.
+- **Bumerangue:** um acerto quebra a máquina, em qualquer hora do ciclo. O raio
+  morre no ato, a cabeça tomba e ela não atira mais, nem depois de uma morte
+  (`persistir`). Com `quebravel` desligado o bumerangue atravessa. A área que
+  apanha é o nó `AreaAlvo`; a máquina quebrada é o nó `Carcaca`, com a arte em
+  `assets/Lab/Traps/canhao_quebrado_corpo.png` e `canhao_quebrado_cabeca.png`.
+- Na torre ele fica em `Andares/Andar0_Terreo/CanhaoLaser`, em y = -800.
+
+Teste: `godot --headless --fixed-fps 60 --path . res://tools/teste_canhao_laser.tscn`
+
+## Painel de laser (tecla E)
+
+`scenes/fases/componentes/painel_de_laser.tscn` é a caixinha de parede com as
+quatro luzes vermelhas e o fio que sai dela. Perto da caixa a tecla E aparece em
+cima dela e abre o puzzle do interruptor. Resolvido, o laser para de machucar na
+hora, as luzes ficam verdes, a energia corre pelo fio até o emissor e o raio se
+corta.
+
+- **Pintar:** a caixa (11, 6) e o fio são tiles da `Buildings.png` na camada
+  Cenario. Cubra tudo com o retângulo do nó. A energia segue o fio pintado, com
+  as curvas que ele tiver, e passa por trás de um pilar de um tile.
+- **`laser`** é o LaserContinuo que ele apaga. Outro laser pede outro painel.
+- **`puzzle_cena`** é a tela que o E abre. Vazio, o E libera o laser direto.
+- **`pergunta`** é o arquivo com a pergunta e as fórmulas (ver abaixo).
+- **Continua liberado** depois de uma morte (`persistir`).
+- **Ajustes:** `area_de_uso` (onde a tecla aparece), `velocidade_da_energia`, `tremor_camera`, e na
+  cena do painel as luzes, as faíscas e os sons.
+- Na torre é o `PainelDoLaser2`, no fim da passarela rachada.
+
+Teste: `godot --headless --fixed-fps 60 --path . res://tools/teste_painel_de_laser.tscn`
+
+### O puzzle do interruptor
+
+`scenes/puzzle_interruptor.tscn` é a mesma caixinha vista de perto. Aperte F6 nela
+para ver a tela sem ir até a torre. Um clique na fileira acende ou apaga a luz,
+quantas vezes a pessoa quiser. A tela não diz o que está errado e não tem botão
+de confirmar: com as certas acesas e as erradas apagadas, resolve na hora.
+
+- **Mudar os textos:** dois cliques em
+  `assets/fase nitrogenio/interruptor/substancias_simples.tres`. No Inspetor
+  estão a pergunta (até duas linhas), as fórmulas certas e as erradas (são quatro
+  ao todo). NH₃ e NH3 saem iguais na tela.
+- **Outro interruptor com outra pergunta:** duplique esse arquivo (Ctrl+D no
+  FileSystem), troque os textos e arraste para `pergunta` no painel novo.
+- **Trocar a arte:** cada peça é uma PNG em `assets/fase nitrogenio/interruptor/`
+  (caixa, plaquinha, luz apagada, acendendo e acesa, halo, fio e pulso). Pinte por
+  cima sem mudar o tamanho. A caixa e o pulso são nós desta cena. As outras estão
+  em `scenes/ui/fileira_do_interruptor.tscn`, uma vez só para as quatro fileiras. O
+  `tools/gerar_arte_do_interruptor` desenha tudo de novo e passa por cima do que
+  foi pintado à mão.
+- **Sons:** os dois nós `Som...` no alto da cena. **`espera_ao_resolver`** é o tempo
+  entre a última luz e a tela fechar.
+
+Teste: `godot --headless --fixed-fps 60 --path . res://tools/teste_puzzle_interruptor.tscn`
 
 ## Bolas quicantes (rampa)
 
@@ -551,8 +646,8 @@ fecharia o caminho do pátio.
 
 `scenes/puzzle_macarico.tscn`, na tela do computador
 (`assets/UI/Computador receptor/tela_computador.png`). É a mesma interface de
-balanceamento do puzzle do foguete, mas **sem a ajuda do cientista** — quem
-corrige é o rodapé da tela. A tela se arruma como a do foguete (ver "As telas
+balanceamento do puzzle do foguete, mas **sem o cientista guiando passo a
+passo** — quem corrige é o rodapé da tela. A tela se arruma como a do foguete (ver "As telas
 de balanceamento", logo abaixo): contagem dos átomos no alto, equação escrita
 embaixo dela e cada termo em cima da molécula dele. Duas etapas:
 
@@ -570,6 +665,10 @@ tamanho das moléculas) é `scenes/ui/termo_equacao.tscn`. Concluir a etapa 1
 fica guardado: fechar a tela, ou morrer, e voltar recomeça da etapa 2. Durante
 os testes, a tecla **L** resolve o puzzle na hora; o teste automático é
 `tools/teste_puzzle_macarico.tscn`.
+
+O rosto do cientista no canto de cima à direita pede a explicação de novo —
+ver "O cientista explica de novo (bumerangue e maçarico)", logo depois do
+puzzle do bumerangue.
 
 ### As telas de balanceamento (foguete, maçarico e Laboratório)
 
@@ -654,6 +753,42 @@ de cada uma (a arte é
 `assets/UI/Computador receptor/particulas_atomo.png`). Durante os testes, a
 tecla **L** resolve o puzzle na hora; o teste automático é
 `tools/teste_puzzle_carbono.tscn`.
+
+### O cientista explica de novo (bumerangue e maçarico)
+
+Nas duas telas de computador da fase 1, o **rosto do cientista** (com o fone
+do rádio, numa ficha com um "?") fica no canto de cima à direita, do lado
+oposto ao "para fechar". Ninguém é obrigado a ouvir: a tela abre sem fala
+nenhuma. Clicou no rosto (ou ✕ em cima dele, no controle), ele explica
+**aquele** puzzle por cima da tela, com o holofote andando por cada coisa que
+cita; quando a fala acaba, o puzzle está como estava e dá para pedir de novo.
+O rosto sai do canto enquanto ele fala e quando o puzzle já foi resolvido.
+
+| Puzzle | Fala | O holofote passa por |
+|---|---|---|
+| bumerangue | `timelines/cientista_bumerangue.dtl` | a caixa do carbono, o Z, os prótons, o A, os nêutrons, as camadas K e L, as setas |
+| maçarico, etapa 1 | `timelines/cientista_macarico_1.dtl` | as setas de cima, a contagem |
+| maçarico, etapa 2 | `timelines/cientista_macarico_2.dtl` | as setas de cima, a contagem |
+
+No maçarico ele **só lembra o método**: as setas a Cacau já conhece do puzzle
+do foguete, então ele não as explica. Primeiro, uma molécula de cada
+substância (o holofote nas setas de cima); depois, contar os átomos dos dois
+lados — carbono, oxigênio e hidrogênio, a ordem da contagem na tela
+(`C = … O = … H = …`, constante `ORDEM_ELEMENTOS`) — e adicionar mais uma
+molécula onde o elemento estiver em menor quantidade, até os lados ficarem
+iguais (o holofote na contagem).
+
+Para mudar o que ele diz, edite a timeline. Cada `[signal arg="nome"]` dela
+leva o holofote para um lugar; os nomes válidos estão em `ROTEIRO` (no
+`scripts/puzzle_carbono.gd`) e `SINAIS_DA_EXPLICACAO` (no
+`scripts/puzzle_macarico.gd`), e o lugar de cada um em `retangulos_para()`.
+Na fase 1 ele ainda é o Desconhecido: nada de "Dr. Chico" no texto. O botão
+de confirmar do maçarico fica fora do holofote de propósito: com a fala na
+tela, ele cai embaixo do nome de quem fala.
+
+O desenho do rosto (o recorte do retrato, o tamanho e o lugar) fica no topo de
+`scripts/ui/botao_do_cientista.gd`. O teste é
+`tools/teste_cientista_nos_puzzles_fase1.tscn`.
 
 ### O puzzle do elevador de carga (fase 1)
 
@@ -793,10 +928,13 @@ mudar um texto ou a ordem, é só mexer na lista do `_init()` de lá — nenhum
 objeto do cenário sabe que objetivo existe.
 
 - O roteiro é dividido em **trilhas**, uma por ala (prólogo, Carbono,
-  Nitrogênio, Enxofre e Fósforo, Torre de Lançamento). Dentro de uma fase
+  Nitrogênio, Fósforo, Enxofre, Torre de Lançamento). Dentro de uma fase
   aparece só a etapa atual da trilha dela; no laboratório, a da primeira trilha
   não terminada — uma ala de cada vez, na ordem do jogo: Carbono, depois
-  Nitrogênio, depois Enxofre e Fósforo. O nome da trilha é o cabeçalho da lista.
+  Nitrogênio, depois Fósforo, depois Enxofre. O nome da trilha é o cabeçalho da
+  lista. O Fósforo é a fase da nave (o simulador de voo do foguete pousado,
+  `scripts/simulador/`): a trilha dele não tem cena "da casa", então quem entra
+  no foguete antes da hora continua vendo o passo da trilha da vez.
 - Objetivos da mesma etapa aparecem juntos (o H₂ e o O₂ do prólogo). Etapa sem
   objetivo é um portão: segura a lista vazia (é assim que nada aparece antes da
   primeira conversa com o cientista).
@@ -829,9 +967,9 @@ trocar para ela cai na nota. A marca apaga quando a pessoa vê o CADERNO.
 |---|---|---|---|
 | `atomo` | O Átomo | 4 a 9 | o puzzle do hidrogênio (world1) |
 | `eletrosfera` | Eletrosfera | 10 e 11 | o puzzle do oxigênio (world1) |
-| `balanceamento` | Balanceamento | 12 a 15 | o puzzle do foguete (world1) |
-| `gases` | Os Gases | 16 e 17 | o compressor (fase do nitrogênio) |
-| `destilacao` | Destilação | 18 e 19 | a coluna de destilação (o E nela) e a abertura do puzzle da amostra |
+| `balanceamento` | Balanceamento | 12 a 17 | o puzzle do foguete (world1) |
+| `gases` | Os Gases | 18 e 19 | o compressor (fase do nitrogênio) |
+| `destilacao` | Destilação | 20 a 23 | a coluna de destilação (o E nela) e a abertura do puzzle da amostra |
 
 Os puzzles podem vir em qualquer ordem: cada nota entra no lugar dela, e as
 páginas têm sempre o mesmo número. O puzzle do carbono (fase 1, o do
@@ -895,6 +1033,17 @@ a `_2` comenta e manda terminar, e a `_3` comemora e anota. Para a tela
 continuar enxuta, o holofote não acende nos contadores do canto de baixo
 enquanto ele fala — a caixa com o nome de quem fala fica bem em cima deles.
 
+**Pelo rádio.** Dentro da gaiola ele não está ali: fala pelo rádio, de longe,
+e a voz sai da tela da gaiola. Por isso as falas usam o retrato com o fone
+(`cientistaradio`, o mesmo do rádio da fase 1) e cada fala abre e fecha com o
+chiado do rádio (`sounds/radio/radio_chiado.wav`, no tom de abrir e no de
+fechar, como o `radio_comunicacao.gd`). Vale para toda explicação dentro de
+puzzle (o hidrogênio, o oxigênio, o domo do bumerangue e o maçarico). O
+volume e os tons ficam no topo de `explicacao_no_puzzle.gd`
+(`VOLUME_DO_RADIO`, `TOM_DE_ABRIR`, `TOM_DE_FECHAR`); um puzzle em que ele
+estivesse ao lado da Cacau desligaria com `por_radio = false`. Fala nova de
+puzzle: `join cientista (cientistaradio)`.
+
 ### As páginas
 
 Ficam em `scripts/paginas_caderno.gd`. A constante `PAGINAS` é a lista de
@@ -906,8 +1055,17 @@ ao escrever uma página não se escolhe cor nenhuma. Os tipos de face:
 - `"propriedades"` — a lista de `"itens"`, cada um `{"formula", "texto"}`;
 - `"blocos"` — `"titulo"` (opcional) e a pilha de `"blocos"`, de cima para
   baixo: `{"texto"}` (com `"cor": "fraca"` e `"alinhar": "direita"`
-  opcionais), `{"formula"}`, `{"espaco": px}` ou `{"desenho"}`;
-- `"passos"` — `"titulo"` e a lista de `"passos"`, numerados sozinhos.
+  opcionais), `{"formula"}`, `{"espaco": px}`, `{"desenho"}`, `{"desenho",
+  "ao_lado": "texto"}` (o desenho numa coluna à esquerda e o texto ao lado) ou
+  `{"passo": 1, "texto"}` (um passo numerado, como nos `"passos"`);
+- `"passos"` — `"titulo"` (opcional) e a lista de `"passos"`, numerados
+  sozinhos.
+
+Poucos títulos: em geral um só por página dupla, na face da esquerda, e a da
+direita continua o assunto sem título. Nos textos, nada de dois-pontos, ponto
+e vírgula, travessão ou "…": o `teste_caderno` reprova. Ele também reprova cor
+fora das quatro tintas do caderno, a não ser no balanceamento (as moléculas e a
+tela do puzzle do foguete têm as cores do puzzle).
 
 Os desenhos de um bloco (`"desenho": ...`):
 
@@ -915,17 +1073,29 @@ Os desenhos de um bloco (`"desenho": ...`):
   (os elétrons de cada uma) e `"raios"`;
 - `"equacao"` — a equação com os coeficientes (`"termos"`) e os nomes dos
   dois lados embaixo (`"lados"`);
-- `"moleculas"` — as bolinhas de `"quantas"` moléculas da `"formula"`;
+- `"moleculas"` — `"quantas"` moléculas da `"formula"`, em esferas como as da
+  folha de moléculas dos puzzles;
 - `"formula_anotada"` — a `"formula"` com setas nas `"marcas"` (o coeficiente
   em cima, o índice embaixo);
-- `"embolos"` — o cilindro antes e depois de descer o êmbolo, com a tabelinha
-  das `"legendas"` (cada linha: `[o da esquerda, o nome da linha, o da
-  direita]`);
+- `"balanceamento"` — a tela do balanceamento do puzzle do foguete, com as
+  setas de pôr e tirar molécula: `"coeficientes"` ([H₂, O₂, H₂O]),
+  `"apertadas"` (os termos cuja seta de cima vai cheia, a que se aperta naquele
+  passo) e `"contagem": true` (os átomos de cada lado em cima, e o que não bate
+  sai na cor de destaque);
+- `"embolos"` — o cilindro antes e depois de descer o êmbolo, com as linhas
+  das `"legendas"` embaixo de cada um (`[as do da esquerda, as do da direita]`);
+- `"cilindro"` — um cilindro pequeno do compressor, com `"gas"` (quanto tem
+  de gás), `"calor"`, `"neve"` e `"liquido"`;
+- `"coluna"` — a coluna de destilação da fase do nitrogênio, como no jogo (a
+  cúpula com o resfriador, as bandejas e o ar líquido no fundo), com os
+  números 1 a 4 das etapas;
 - `"termometro"` — de `"de"` até `"ate"` °C, com o líquido até o `"nivel"` e as
   `"marcas"` (`{"t", "texto"}`; `"fraca": true` para as de menos destaque).
 
 Nos textos, `*palavra*` vira marca-texto. Os números pequenos das fórmulas se
-escrevem já pequenos: `H₂O`, `O₂`, `N₂` (os caracteres ₀ a ₉).
+escrevem já pequenos: `H₂O`, `O₂`, `N₂` (os caracteres ₀ a ₉). Para duas
+palavras não se separarem na quebra de linha, use ` ` entre elas
+(`"-194 °C"`): no papel vira um espaço comum.
 
 **Uma nota nova:** escreva as páginas nas `PAGINAS`, dê um nome a ela nas
 `NOTAS` (logo embaixo: o título do aviso e as páginas que ela traz) e ponha o
@@ -979,7 +1149,7 @@ Tudo o que está no mapa mora em **`scripts/planta_do_mapa.gd`** (o desenho é o
 - **`CENAS`**: cada cena e a sala em que ela fica, com o `trilho` (por onde o
   rosto anda no mapa enquanto a Cacau anda na cena). Cena nova sem trilho já
   ganha um, embaixo do nome da sala. Uma cena que atravessa mais de uma sala
-  usa `trechos`: o subsolo é a ala oeste (FASE FÓSFORO) até x = 2000, o átrio
+  usa `trechos`: o subsolo é a ala oeste (ALA OESTE) até x = 2000, o átrio
   (SUBSOLO) até x = 3400, e a ala leste (FASE ENXOFRE) daí em diante. Cada ala
   fica explorada quando a Cacau pisa nela.
 - **`PASSAGENS`**: os corredores entre as salas, com `requer` para o cadeado.
@@ -1036,15 +1206,19 @@ delas na tela, ele fica quieto e o relógio volta ao zero.
 
 | Variável | Padrão | O que faz |
 |---|---|---|
-| `paciencia` | 25 s | Tempo livre sem chegar mais perto até a seta aparecer |
-| `paciencia_depois_de_ajudar` | 10 s | O mesmo, depois que a seta já apareceu uma vez para esse objetivo |
-| `paciencia_com_pressa` | `levar_amostra`: 6 s | Objetivos com pressa (a amostra gelada esquenta no caminho) |
+| `paciencia` | 12 s | Tempo livre sem chegar mais perto até a seta aparecer |
+| `paciencia_depois_de_ajudar` | 6 s | O mesmo, depois que a seta já apareceu uma vez para esse objetivo |
+| `seta_desde_o_comeco` | `levar_amostra` | Objetivos com pressa (a amostra gelada esquenta no caminho): a seta aparece na hora em que o objetivo começa e acompanha o caminho inteiro, até a chegada |
 | `passo_de_progresso` | 48 px | Quanto ela precisa chegar mais perto para contar como "indo para o lugar certo" |
 | `avanco_para_sumir` | 400 px | Com a seta na tela, andar isso na direção certa a faz sair |
 | `raio_de_chegada` | 90 px | Perto assim do lugar, a seta sai e o relógio não corre |
 | `escala_da_seta` | 0,8 | Tamanho (1 = o das `SetaGuia`) |
 | `texto_na_borda` | "POR AQUI" | O texto da seta fora da tela |
 | `SEM_SETA` | `macarico` | Objetivos em que o guia nunca aparece (caminho em linha só); ponha ou tire ids daqui |
+| `SO_DEPOIS_DE` | `o2` e `caixa` depois de `h2` | Um de cada vez: enquanto o objetivo da direita está na lista, o da esquerda não ganha seta. No telhado do laboratório (world1), a seta fica na gaiola do H₂ até ela pegar o cilindro, mesmo com a caixa e o O₂ já na lista |
+| `ARRASTAR` | `caixa` → `Caixa` até `DestinoDaCaixa` | Objetivos de empurrar uma coisa até um lugar (a seta fica na tela o tempo todo, sem esperar a paciência): longe, a seta aponta o objeto; **ao lado dele**, ela sai do objeto, deitada, apontando para onde arrastar; afastou-se, volta a apontar o objeto. Com o objeto no destino, a vez é do próximo objetivo. O `DestinoDaCaixa` é um `Marker2D` do world1, no chão embaixo do pino mais baixo da árvore do mirante: mude o lugar arrastando ele no editor |
+| `perto_do_objeto` / `longe_do_objeto` | 110 / 190 px | A distância (da Cacau à borda do objeto) em que a seta passa a sair dele, e em que volta a apontá-lo |
+| `objeto_no_lugar` | 64 px | Com o objeto a esta distância (na horizontal) do destino, ele conta como arrastado |
 
 No modo de desenvolvedor (F1), **F3** mostra a seta na hora, sem esperar, e
 escreve no Output o que o guia está pensando (o objetivo, o caminho e para onde
@@ -1471,14 +1645,27 @@ que é só desta sala são os objetos:
 
 ### A torre por dentro
 
-Oito andares empilhados, de 20 fileiras cada (34 células de largura): o piso do
-andar k tem o topo na fileira `16 - 20·k`. A laje entre dois andares tem um
-**buraco**, e passar por ele é chegar ao andar de cima. Os buracos alternam de
-lado — cair do fim de um andar não devolve ao andar de baixo.
+Oito andares empilhados, de 20 fileiras cada (34 células de largura), com o
+**vão** do térreo no meio: o piso do andar k (de 1 a 7) tem o topo na fileira
+`16 - 20·k - 96`. A laje entre dois andares tem um **buraco**, e passar por ele
+é chegar ao andar de cima. Os buracos alternam de lado — cair do fim de um
+andar não devolve ao andar de baixo.
+
+**O vão do térreo**, para montar a fase: de **y = 192 a y = -2880** (3072 px,
+96 fileiras de 32 px), acima do primeiro degrau, a torre só tem as paredes, o
+tijolo do `Fundo` e as janelas — nenhuma laje, viga ou luminária (pinte as
+luminárias embaixo do que for laje, como nos andares, que o `PostesDeLuz`
+acende; sem elas o vão fica escuro). Quando ele foi aberto, tudo o que estava
+acima de y = 192 subiu 3072 px: os tiles das quatro camadas, os componentes
+dos andares 1 a 7, o topo do `PlataformasQueCaem`, da `ZonaDaTorre` e do
+`LimitesDaCamera`. A medida é de 16 voltas do tijolo (ele se repete a cada 6
+fileiras), por isso a parede emenda sem costura; para alongar mais, use outro
+múltiplo de 192 px. Enquanto o vão não tiver caminho até o andar 1, o
+`teste_subida_torre` falha do térreo para cima.
 
 | Andar | Tema |
 |---|---|
-| 0, térreo | A porta da rua e o **primeiro degrau**, a 8 células do chão: o pulo duplo não chega, só pulo + jato da mochila. Sem a mochila, embaixo dele (`AvisoDegrauAlto`) a Cacau comenta que é alto demais |
+| 0, térreo | A porta da rua e o **primeiro degrau**, a 8 células do chão: o pulo duplo não chega, só pulo + jato da mochila. Sem a mochila, embaixo dele (`AvisoDegrauAlto`) a Cacau comenta que é alto demais. Acima do degrau, o **vão** (abaixo) |
 | 1 | Piso inteiro de **espinhos de laser**, vigas em escada por cima |
 | 2 | A chaminé de **serras**, entre um pilar pendurado no teto e a parede. A `CaixaDasSerras`, no alto da esquerda, alimenta as serras da chaminé: o bumerangue nela as recolhe (as do piso continuam) |
 | 3 | **Plataformas que caem** (as laranja) sobre laser e as **válvulas de purga**: encostar recarrega o jato no ar |
@@ -1533,8 +1720,10 @@ são as pontas do poste do `Props-01` pintadas embaixo de cada laje — o
 tamanho das das salas do compressor e da destilação: 96 × 144 px, em células
 de 48 px. Um andar tem 640 px, que não é múltiplo de 48, então as janelas não
 ficam exatamente na mesma altura em todos os andares (variam até 32 px). Três
-por andar, logo abaixo das luminárias. Pintando uma janela, deixe-a fora das
-portas: o `teste_fase2` confere.
+por andar, logo abaixo das luminárias, e mais cinco fileiras de três no vão do
+térreo, a cada 13 células, alternando de posição como nos andares (39 ao
+todo). Pintando ou apagando uma janela, deixe-a fora das portas e acerte a
+conta no `teste_fase2`, que confere as duas coisas.
 
 ### O telhado
 
@@ -1604,10 +1793,19 @@ FAIXA" no `player.gd`).
   `ElevadorDeCarga` (`scripts/fases/bloco_de_tiles.gd`), cada camada com o
   z_index dela (a grade continua na frente da Cacau). Com a Cacau em cima da
   cabine, aparece o E: ela anda até o meio e a cabine afunda levando ela, com
-  a câmera parada. As duas somem na borda de baixo da área (y = 608, o fundo
-  do poço), e o corte do sprite dela desce junto com a cabine. O lugar fica
-  **vazio**: o que for pintado ali, numa camada, mas fora da área (um fundo),
-  aparece. No fim a tela apaga e a rua abre com ela descendo na plataforma.
+  a câmera parada. Na descida a cabine passa **na frente** de tudo o que está
+  no poço e as duas saem pela borda de baixo da tela: só somem abaixo de
+  `Fundo Do Poco` (y = 656, abaixo da base da tela, que é 639). O **tubo**
+  que sustenta a cabine (os dois pés de metal logo abaixo dela) é como o da
+  rua: tudo o que estiver pintado na `Camada Do Tubo` (o `Terreno`) embaixo
+  da cabine, na largura dela, até o `Fundo Do Poco`, vira o nó
+  `TuboDoElevador`, e a cabine o consome conforme desce — ele só aparece da
+  base dela para baixo. Camada de tile com z_index **menor** que
+  `Z Do Fundo Do Poco` (-10; a `TileMapLayer` escura do poço está em -16) é
+  o fundo do poço: fica parada, nada dela desce com a cabine, mesmo dentro da
+  área. O lugar da cabine fica **vazio**: o que for pintado ali, numa camada,
+  mas fora da área (ou numa camada do fundo do poço), aparece. No fim a tela
+  apaga e a rua abre com ela descendo na plataforma.
   `Duracao Da Descida` (1,8 s) é o tempo da cabine afundando;
 - `Paredes` — duas paredes invisíveis (`ParedeEsquerda` em x = 0,
   `ParedeDireita` em x = 1408, nas bordas da câmera, bem altas). Andando na
@@ -1639,7 +1837,7 @@ conversa em que ele conta que ela vai para a **Lua**
 (`cientista_lancamento_lua`): antes do "Você vai... pra Lua." a caixa de fala
 some e, em silêncio, a câmera chega devagar nos dois (o suspense); no "EU?! PRA
 LUA?!" ela vira para ele num pulinho de susto, com o balão "?!", e só então
-fala; depois a caixa some, ela comemora (dois pulinhos e o coração) e a câmera
+fala (o balão fica em cima dela até a fala acabar); depois a caixa some, ela comemora (dois pulinhos e o coração) e a câmera
 volta para o céu.
 Depois vem o porquê de uma criança (a vírgula trocada nas contas do módulo
 lunar), ela fica processando e ele manda não pensar demais. Quando ele chega
@@ -1654,7 +1852,10 @@ devagar.
   `scripts/fases/lancamento_no_telhado.gd`; o foguete, a fumaça, os holofotes
   e o clarão são desenhados em pixel art por `scripts/fx/foguete_ao_longe.gd`
   (uma camada a mais no `BG`, na frente das `Nuvens`); as faixas de cinema são
-  `scripts/ui/faixas_de_cinema.gd`;
+  `scripts/ui/faixas_de_cinema.gd` — as mesmas de **todas** as cutscenes do
+  jogo (a abertura no world1, o foguete visto do mirante e o pôr do sol, a
+  noite caindo com o carvão no forno e a revelação no laboratório). Cutscene
+  nova também leva: o passo a passo está no topo desse arquivo;
 - as regulagens ficam no Inspector do nó raiz (`Fase2Telhado`), grupo
   **Lançamento**: `Cena Do Lancamento` (desligue para pular a cena),
   `Gatilho Do Lancamento` (o x do mundo que dispara; 800),
@@ -2043,6 +2244,68 @@ O teste do painel, da porta e da fala (com `-- --capturas=<pasta>`, e sem
 
 ```
 godot --headless --path . res://tools/teste_painel_fornalha.tscn
+```
+
+## A fase da nave: o simulador de voo (o fósforo)
+
+O foguete pousado (`scenes/simulador_(world_3).tscn`) é o simulador de voo do
+centro de treinamento, e desde 2026-11-26 é a fase do **fósforo**. Os canhões
+estão ligados no reator de titulação embaixo da cabine, carregado de ácido
+fosfórico: a carga principal do fim da rota é um H₃PO₄ gigante, e o fosfato que
+sobra dela vira a amostra de P, que entra na mochila quando a Cacau sai do
+foguete (`entrada_simulador.gd`). O gerador da ala oeste do subsolo não dá mais
+o P.
+
+A química é a neutralização: o canhão azul (**Espaço**) dispara OH⁻ e arranca
+os H vermelhos dos ácidos, o vermelho (**Enter**) dispara H⁺ e arranca os OH
+azuis das bases. Cada molécula pede um tiro por grupo (HCl 1, H₂SO₄ 2, H₃PO₄ 3,
+e o mesmo nas bases); o íon errado ricocheteia. **E** ou **Shift** solta o
+bicarbonato (a bomba: reage com ácido e com base). Os respingos só machucam na
+**cabine** (o ponto que pisca), e encostar numa molécula tira casco. Molécula
+ainda fora da tela não reage ao tiro, e a que tem arma avisa antes de cuspir:
+um aro na cor dela fecha em volta.
+
+Tudo é desenhado por código, sem sprite (a nave é a exceção): as cores e o
+desenho das moléculas, dos tiros e dos respingos ficam em
+`scripts/simulador/arte_simulador.gd`.
+
+| Arquivo (`scripts/simulador/`) | O que mexer ali |
+| --- | --- |
+| `diretor_de_ondas.gd` | **O roteiro.** `SETORES`: cada setor tem a marca de pontos (`ate`), as ondas e o ponto de repetição. Cada grupo diz a formação, as espécies, quantas, a velocidade, a arma (`MIRADA`, `LEQUE`, `ANEL`), a `cadencia`, a `vel_respingo` e o item que a última carrega. O comentário do topo explica cada campo. |
+| `simulador_lua.gd` | Os pontos (`PONTOS_POR_GRUPO`...), a cadeia (`JANELA_DA_CADEIA`, `DEGRAUS_DA_CADEIA`: x2 com 8 seguidas, x3 com 20), o dano (`DANO_DO_RESPINGO`) e o casco que pede reparo. |
+| `chefe_fosforico.gd` | A carga principal: quanto cada H aguenta (`VIDA_DO_H`) e os ataques de cada fase (`ATAQUES`). A cor da cusparada segue a espécie: H₃PO₄ cospe ácido, H₂PO₄⁻ (anfótero) dos dois, HPO₄²⁻ (já é base) cospe base, que o OH⁻ não apaga. |
+| `nave_player.gd` | A nave: velocidade, os níveis de concentração (`NIVEIS`, de 0,1 M a 6 M, cada um com os seus canos), o casco e os bicarbonatos. |
+| `molecula_simulador.gd` | As espécies (`ESPECIES`) e os tamanhos (`PORTES`). |
+| `coletaveis_simulador.gd` | Os itens: CONCENTRAÇÃO, TAMPÃO (escudo), BICARBONATO, REPARO, o PO₄³⁻ que o H₃PO₄ deixa e a AMOSTRA DE FÓSFORO. |
+| `estado_simulador.gd` | O autoload `SimuladorEstado`: a meta (`PONTUACAO_ALVO`, 1000), o checkpoint e o que a volta ao foguete precisa saber. |
+
+**O ritmo.** A meta é fixa, então quem decide quanto a rota dura é quanto cada
+molécula paga. Com 1 ponto por grupo, o piloto automático do teste (que joga
+perfeito) leva uns 3 minutos; uma pessoa leva bem mais. Para encurtar ou
+alongar, mexa no `PONTOS_POR_GRUPO` ou nas marcas (`ate`) dos setores; a
+carga principal sempre paga o que falta para 1000.
+
+**Os checkpoints.** Cada setor que começa vira checkpoint (a carga principal
+também). Perder o casco recomeça do começo do setor, com os pontos, a
+concentração e os bicarbonatos de quando ele começou. Vencer apaga o
+checkpoint.
+
+**As falas** do Dr. Chico são as timelines `simulador_ligar`,
+`simulador_ligar_de_novo`, `simulador_derrota`, `simulador_saida`,
+`simulador_vitoria` (a primeira vitória, que entrega o P) e
+`simulador_vitoria_de_novo` (quem volta para jogar outra vez).
+
+Com o modo dev ligado (F1), **N** pula os pontos para a marca do setor atual.
+
+O teste (`tools/teste_simulador.tscn`) confere a química de cada molécula, a
+carga principal, os textos, os pontos, a nave, os itens, a rota inteira até o P
+na mochila e a volta do checkpoint. Com `-- --piloto` ele joga a fase inteira
+sozinho e diz quanto tempo cada setor levou; com `-- --humano`, joga como uma
+pessoa (demora a reagir, erra o canhão de vez em quando):
+
+```
+godot --headless --fixed-fps 60 --path . res://tools/teste_simulador.tscn
+godot --headless --fixed-fps 60 --path . res://tools/teste_simulador.tscn -- --piloto
 ```
 
 ## A música

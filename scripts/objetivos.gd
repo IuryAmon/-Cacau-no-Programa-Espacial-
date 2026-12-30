@@ -218,7 +218,7 @@ func _aparece(objetivo: Dictionary) -> bool:
 
 ## Qual trilha aparece: a da cena em que a Cacau está, se ainda não acabou; senão
 ## a primeira não terminada do jogo — uma de cada vez, na ordem do roteiro
-## (carbono, depois nitrogênio, depois enxofre e fósforo). -1 = o jogo acabou.
+## (carbono, nitrogênio, o fósforo do simulador e o enxofre). -1 = o jogo acabou.
 func _trilha_da_vez(ultimas: Array[int]) -> int:
 	var trilhas := _roteiro.trilhas
 	for t in trilhas.size():

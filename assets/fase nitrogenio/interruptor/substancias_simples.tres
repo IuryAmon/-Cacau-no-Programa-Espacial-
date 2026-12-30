@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="PerguntaDoInterruptor" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/pergunta_do_interruptor.gd" id="1_pergunta"]
+
+[resource]
+script = ExtResource("1_pergunta")
+pergunta = "Acenda apenas as
+substâncias simples"
+formulas_certas = PackedStringArray("O₃", "N₂", "H₂")
+formulas_erradas = PackedStringArray("NH₃")

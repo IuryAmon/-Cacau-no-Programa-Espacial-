@@ -43,6 +43,9 @@ uniform float chance_engordar : hint_range(0.0, 1.0) = 0.22;
 uniform float chance_fagulha : hint_range(0.0, 0.2) = 0.018;
 // Sentido em que os pulsos correm: 1 = para +X, -1 = para -X.
 uniform float sentido = 1.0;
+// Daqui para trás o raio já foi cortado (px de tela). É o desligar() que anda
+// com isto, de uma boca à outra.
+uniform float cauda = 0.0;
 
 float sorteio(vec2 p) {
 	return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
@@ -86,6 +89,14 @@ void fragment() {
 	// Uma leve oscilação de brilho no raio todo (não nas fagulhas).
 	float tremida = 0.92 + 0.08 * sorteio(vec2(quadro, 3.0));
 	cor.rgb *= mix(1.0, tremida, step(d, meia_borda));
+
+	// O corte: some o que ficou para trás e a ponta cortada fica branca.
+	float da_cauda = x_tela - cauda;
+	if (da_cauda < 0.0) {
+		cor = vec4(0.0);
+	} else if (cauda > 0.0 && da_cauda < 10.0 && d < meia_borda + 1.0) {
+		cor = cor_nucleo;
+	}
 
 	COLOR = cor;
 }

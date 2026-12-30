@@ -20,7 +20,8 @@ extends RefCounted
 #                                                         -> entregar o C
 #   nitrogenio o corredor da torre + a rua da fase 2 e os seus prédios
 #                                                         -> entregar o N
-#   subsolo    Subsolo em blecaute                       -> entregar o P e o S
+#   fosforo    o foguete pousado e o simulador de voo    -> entregar o P
+#   subsolo    Subsolo em blecaute                       -> entregar o S
 #   lancamento Torre de Lançamento                       -> embarque
 #              (sem entrada desde 2026-11-18: só aparece com a Cacau lá dentro)
 #
@@ -148,7 +149,7 @@ func _init(visitou: Callable) -> void:
 			[_obj("porta_metal", "Derreta a porta de metal com o maçarico", _feito.bind(PORTA_METAL))],
 			[_obj("porta_elevador", "Volte ao início da oficina e derreta a porta de metal",
 				_feito.bind(PORTA_METAL_ELEVADOR))],
-			[_obj("patio", "Suba até o pátio", _visitou.bind(FASE1_2))],
+			[_obj("patio", "Suba até a área de pirólise", _visitou.bind(FASE1_2))],
 			[
 				_obj("carvao", "Faça carvão a partir das madeiras", _pegou.bind("C")),
 				# O primeiro passo vem escrito; o resto (pôr a lenha, apanhar a
@@ -184,16 +185,28 @@ func _init(visitou: Callable) -> void:
 				_entregou.bind("N"))],
 		]),
 
-		_trilha("subsolo", "ENXOFRE E FÓSFORO", AmostraChonps.CORES["S"], [FASE3], [
+		# O fósforo sai da fase da nave: o simulador de voo do foguete pousado
+		# (scripts/simulador/). A carga principal de lá é um H₃PO₄ gigante, e
+		# o fosfato que sobra dela vira a amostra, que entra na mochila quando
+		# a Cacau sai do foguete (entrada_simulador.gd).
+		# A trilha não tem cena "da casa": a sala do foguete abre desde o começo,
+		# e quem entra nela antes da hora continua vendo o próximo passo do jogo
+		# (o carbono, o nitrogênio). Depois do nitrogênio, a vez é desta.
+		_trilha("fosforo", "FÓSFORO", AmostraChonps.CORES["P"], [], [
+			[_obj("simulador", "Entre no foguete e ligue o simulador de voo", _ligou_o_simulador)],
+			[_obj("pegar_p", "Faça %d pontos no simulador e pegue a amostra de fósforo (P)" \
+				% SimuladorEstado.PONTUACAO_ALVO, _pegou.bind("P"))],
+			[_obj("entregar_p", "Leve o fósforo ao baú do painel CHONPS, no laboratório",
+				_entregou.bind("P"))],
+		]),
+
+		_trilha("subsolo", "ENXOFRE", AmostraChonps.CORES["S"], [FASE3], [
 			[_obj("entrar_subsolo", "Entre no subsolo pelo fosso de ventilação", _visitou.bind(FASE3))],
-			[
-				_obj("pegar_p", "Ala oeste: pegue a amostra de fósforo (P) no gerador", _pegou.bind("P")),
-				_obj("botas", "Ala leste: vulcanize as botas na masseira", _tem.bind("botas")),
-			],
+			[_obj("botas", "Ala leste: vulcanize as botas na masseira", _tem.bind("botas"))],
 			[_obj("pegar_s", "Atravesse o corredor eletrificado e pegue a amostra de enxofre (S)",
 				_pegou.bind("S"))],
-			[_obj("entregar_ps", "Leve o fósforo e o enxofre ao baú do painel CHONPS",
-				_entregou_p_e_s, _contar_p_e_s)],
+			[_obj("entregar_s", "Leve o enxofre ao baú do painel CHONPS, no laboratório",
+				_entregou.bind("S"))],
 		]),
 
 		# A Torre de Lançamento ficou sem entrada: a porta verde do laboratório
@@ -370,12 +383,10 @@ func _destilou() -> bool:
 
 
 # ─────────────────────────────────────────────
-#  Perguntas — Subsolo
+#  Perguntas — o simulador (fósforo)
 # ─────────────────────────────────────────────
 
-func _contar_p_e_s() -> Vector2i:
-	return Vector2i(int(_entregou("P")) + int(_entregou("S")), 2)
-
-
-func _entregou_p_e_s() -> bool:
-	return _contar_p_e_s().x >= 2
+## Ela já entrou no foguete e ligou o simulador (ou já tem o fósforo, de um
+## atalho de teste ou do modo dev).
+func _ligou_o_simulador() -> bool:
+	return SimuladorEstado.ja_jogou or _pegou("P")

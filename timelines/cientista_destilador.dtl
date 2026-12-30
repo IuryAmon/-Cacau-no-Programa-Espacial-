@@ -4,9 +4,9 @@ cientista (cientistaradio): Essa é a coluna de destilação, Cacau. Olha só co
 cientista: Quer que eu explique como ela separa o ar?
 - Quero, me explica!
 	[signal arg="ar"]
-	cientista: O ar entra aqui líquido, a -200 °C: nitrogênio, oxigênio e um pouquinho de argônio.
+	cientista: O ar entra aqui líquido, a -200 °C. Tem nitrogênio, oxigênio e um pouquinho de argônio.
 	[signal arg="ebulicao"]
-	cientista: Cada um ferve numa temperatura diferente: é o ponto de ebulição.
+	cientista: Cada um ferve numa temperatura diferente, que é o ponto de ebulição dele.
 	[signal arg="evaporar"]
 	cientista: Mas evaporar, eles evaporam bem antes! Até a -200 °C umas moléculas escapam... e voltam.
 	[signal arg="varal"]
@@ -16,11 +16,11 @@ cientista: Quer que eu explique como ela separa o ar?
 	[signal arg="vapor"]
 	cientista: O vapor sai rico em nitrogênio, que evapora mais fácil, mas leva oxigênio e argônio junto.
 	[signal arg="esfriar"]
-	cientista: Ele sobe e esfria: nas bandejas e lá no topo, perto do resfriador, vira líquido de novo.
+	cientista: Ele sobe e esfria. Nas bandejas e lá no topo, perto do resfriador, vira líquido de novo.
 	[signal arg="separar"]
 	cientista: Em cada bandeja ele condensa e evapora outra vez, e fica mais rico em nitrogênio.
 	[signal arg="pureza"]
-	cientista: No topo, quase só nitrogênio; no fundo, o oxigênio é a maioria. Mas nada sai 100% puro!
+	cientista: No topo fica quase só nitrogênio, e no fundo o oxigênio é a maioria. Mas nada sai 100% puro!
 	[signal arg="fim"]
 	cientista: Separar uma mistura assim, um pouco a cada bandeja, é a destilação fracionada.
 	do Caderno.anotar("destilacao")

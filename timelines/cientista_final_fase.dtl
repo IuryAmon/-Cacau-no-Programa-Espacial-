@@ -15,7 +15,7 @@ cientista: Estamos no laboratório do centro espacial. Ele é o coração da bas
 cientista (cientista_feliz): Vem comigo! Quero te mostrar uma coisa.
 do DialogicBridge.levar_ao_painel()
 cientista: Este é o painel principal, o computador central do laboratório.
-cientista: Pra seguir em frente, você vai precisar reunir os seis elementos essenciais à vida\: carbono, hidrogênio, oxigênio, nitrogênio, fósforo e enxofre. O famoso CHONPS.
+cientista: Pra seguir em frente, você vai precisar reunir os seis elementos essenciais à vida. Carbono, hidrogênio, oxigênio, nitrogênio, fósforo e enxofre. O famoso CHONPS.
 cientista: Cada letra do painel é um desses elementos. Em cada ala tem uma amostra de um deles pra você coletar.
 cientista: E é aqui que você entrega. Chegou com uma amostra, é só jogar nesse receptor embaixo do painel, e a letra dela acende.
 cientista (cientista_mto_feliz): Ah! E o hidrogênio e o oxigênio você já conseguiu! Lembra dos cilindros que você colocou na máquina do laser? Sobrou gás neles, então eu guardei.

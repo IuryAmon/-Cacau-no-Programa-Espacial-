@@ -22,6 +22,10 @@ extends "res://tools/teste_de_tela.gd"
 #     começo do mapa, o nome sai, e só então a Cacau entra correndo pela
 #     esquerda, sem controle e sem o aviso de "Pressione ... para
 #     movimentar-se" até ela parar no x 940, quando os dois e o HUD voltam;
+#   * na descida, o bando de pássaros (scripts/luz/bando_de_passaros.gd), um só:
+#     nenhum enquanto o nome está inteiro; entra pela esquerda com o nome
+#     sumindo, por trás das nuvens grandes, e se desfaz fora da tela. O canto
+#     começa com ele e some enquanto a Cacau corre;
 #   * ENTER completa a página que está sendo escrita e, com ela inteira, passa
 #     para a próxima; ESC pula tudo e leva ao world1; o ESPAÇO apertado na
 #     introdução não vira pulo quando a Cacau chega; sair do world1 no meio da
@@ -43,12 +47,14 @@ const MUSICA_DA_INTRODUCAO := "res://sounds/Trilhas/intro1.mp3"
 const TELA_DO_JOGO := Vector2(1600, 900)
 ## A introdução inteira passa assim mais depressa no teste.
 const PRESSA := 8.0
+const BandoDePassaros := preload("res://scripts/luz/bando_de_passaros.gd")
 
 
 func _ready() -> void:
 	await _comecar()
 	await _testar_o_roteiro_e_o_desenho()
 	await _testar_a_introducao_inteira()
+	_testar_a_arte_dos_passaros()
 	await _testar_adiantar_e_pular()
 	_terminar()
 
@@ -298,6 +304,11 @@ func _huds_visiveis(cacau: Node) -> Array[bool]:
 	return [da_cacau != null and da_cacau.visible, autoload]
 
 
+## Os bandos de pássaros (um só) que estão no fundo da fase.
+func _bandos(mundo: Node) -> Array[Node]:
+	return mundo.get_node("BG").get_children().filter(func(no: Node) -> bool: return no is BandoDePassaros)
+
+
 ## O world1 que acabou de chegar da introdução: o plano de grua. A câmera
 ## começa no céu, o nome do jogo acende com a bossa nova, a câmera desce até o
 ## começo do mapa e só então a Cacau entra correndo.
@@ -317,6 +328,9 @@ func _conferir_a_entrada_da_cacau() -> void:
 	var altura_no_ceu := camera.get_screen_center_position().y
 	var huds := _huds_visiveis(cacau)
 	_checar(not huds[0] and not huds[1], "sem HUD nenhum durante a abertura %s" % [huds])
+	var faixas = mundo.get_node_or_null("FaixasDeCinema")
+	_checar(faixas != null and faixas.visible and faixas.entrada >= 1.0,
+		"   e com as faixas pretas de cinema já inteiras na tela")
 	var base := mundo.get_node("BG/BASE") as CanvasItem
 	_checar(is_zero_approx(base.modulate.a), "a imagem da base de lançamento, que mostraria a borda lá do alto, fica apagada")
 	_checar(not cacau.pode_se_mover and not aviso.visible
@@ -343,6 +357,24 @@ func _conferir_a_entrada_da_cacau() -> void:
 	var fundo: Array[Node2D] = [mundo.get_node("BG/CamadaDoSol/Sol"), mundo.get_node("BG/4/Sprite2D"), mundo.get_node("BG/3/Sprite2D")]
 	var fundo_no_ceu := fundo.map(func(no: Node2D) -> float: return no.get_global_transform_with_canvas().origin.y)
 	await _foto("introducao_7_titulo_no_ceu")
+	_checar(_bandos(mundo).is_empty(), "nenhum pássaro no céu enquanto o nome está inteiro")
+	_checar(abertura.get_node_or_null("CantoDosPassaros") == null, "   e nenhum canto")
+	# Os pássaros da descida, olhados a cada quadro daqui em diante.
+	var passaros := {"entrou": Rect2(), "alfa": 1.0, "volume": -80.0, "de": -1.0}
+	var olhar_os_passaros := func() -> void:
+		var bando := mundo.get_node_or_null("BG/Passaros") if is_instance_valid(mundo) else null
+		if bando == null or not bando.voando():
+			return
+		var onde: Rect2 = bando.na_tela()
+		if not (passaros["entrou"] as Rect2).has_area():
+			passaros["entrou"] = onde
+			passaros["alfa"] = abertura.titulo().alfa if abertura.titulo() != null else 0.0
+		var canto := abertura.get_node_or_null("CantoDosPassaros") as AudioStreamPlayer
+		if canto != null and canto.playing:
+			passaros["volume"] = canto.volume_db
+			if passaros["de"] < 0.0:
+				passaros["de"] = canto.get_playback_position()
+	get_tree().process_frame.connect(olhar_os_passaros)
 
 	# A descida.
 	await _esperar_ate(func() -> bool: return abertura.etapa() == abertura.Etapa.DESCIDA, 15.0)
@@ -359,6 +391,18 @@ func _conferir_a_entrada_da_cacau() -> void:
 	# A Cacau entra.
 	await _esperar_ate(func() -> bool: return abertura.correndo(), 15.0)
 	var no_lugar := camera.get_screen_center_position().y
+	get_tree().process_frame.disconnect(olhar_os_passaros)
+	var entrou: Rect2 = passaros["entrou"]
+	_checar(entrou.has_area() and entrou.position.x < 0.0 and entrou.end.x < 40.0,
+		"o bando entra pela esquerda, de fora da tela (%s)" % entrou)
+	_checar(float(passaros["alfa"]) < 0.6, "   com o nome do jogo já sumindo (alfa %.2f)" % float(passaros["alfa"]))
+	_checar(float(passaros["de"]) >= abertura.COMECO_DO_CANTO - 0.1 and is_equal_approx(float(passaros["volume"]), abertura.volume_dos_passaros_db),
+		"   cantando, do trecho certo do arquivo (%.1f s) e no volume do Inspector (%.1f dB)" % [passaros["de"], passaros["volume"]])
+	var bandos := _bandos(mundo)
+	_checar(bandos.size() == 1 and bandos[0].arte == "birds2.png"
+		and bandos[0].get_index() < mundo.get_node("BG/Nuvens").get_index()
+		and bandos[0].get_index() > mundo.get_node("BG/NuvensDoFundo").get_index(),
+		"   um bando só, por trás das nuvens grandes")
 	_checar(no_lugar > altura_no_ceu + 600.0,
 		"a câmera desceu do céu até o chão (%d -> %d)" % [roundi(altura_no_ceu), roundi(no_lugar)])
 	_checar(abertura.titulo() == null, "   e o nome do jogo já saiu")
@@ -380,13 +424,45 @@ func _conferir_a_entrada_da_cacau() -> void:
 		"ela para no x 940 (%d) e o controle volta" % roundi(cacau.global_position.x))
 	huds = _huds_visiveis(cacau)
 	_checar(huds[0] and huds[1], "   o HUD volta %s" % [huds])
+	faixas = mundo.get_node_or_null("FaixasDeCinema")
+	_checar(faixas == null or faixas.entrada < 0.1,
+		"   e as faixas de cinema já saíram (%.2f)" % (faixas.entrada if faixas != null else 0.0))
 	await _esperar(abertura.duracao_do_aviso + 0.2)
 	_checar(aviso.visible and aviso.modulate.a >= 1.0, "e o aviso de movimento aparece")
 	await _quadros(10)
 	_checar(cacau.is_on_floor() and absf(cacau.global_position.x - 940.0) < 2.0, "de pé no chão, no mesmo lugar")
 	_checar(TrilhaSonora._tocador != null and TrilhaSonora._tocador.playing and _musica() == MUSICA,
 		"com a bossa nova tocando")
+	_checar(abertura.get_node_or_null("CantoDosPassaros") == null, "   e o canto dos pássaros já calado")
 	await _foto("introducao_10_parada")
+	Engine.time_scale = 4.0
+	var sairam := await _esperar_ate(func() -> bool: return _bandos(mundo).is_empty(), 20.0)
+	Engine.time_scale = 1.0
+	_checar(sairam, "os pássaros vão embora e se desfazem fora da tela %s" % [_bandos(mundo)])
+
+
+## Os recortes do bando_de_passaros.gd têm de bater com os PNGs do pacote: cada
+## pixel pintado dentro de um pássaro, e nenhum pássaro vazio.
+func _testar_a_arte_dos_passaros() -> void:
+	print("\n--- A ARTE DOS PÁSSAROS ---")
+	for arte: String in BandoDePassaros.FORMACOES:
+		var imagem := (load(BandoDePassaros.PASTA + arte) as Texture2D).get_image()
+		var lado: int = BandoDePassaros.FORMACOES[arte]["passaro"]
+		var cantos: Array = BandoDePassaros.FORMACOES[arte]["cantos"]
+		var pintados := {}
+		for y in imagem.get_height():
+			for x in imagem.get_width():
+				if imagem.get_pixel(x, y).a > 0.0:
+					pintados[Vector2i(x, y)] = true
+		var certos := 0
+		for canto: Vector2 in cantos:
+			var achou := 0
+			for y in lado:
+				for x in lado:
+					achou += 1 if pintados.erase(Vector2i(canto) + Vector2i(x, y)) else 0
+			certos += 1 if achou == (6 if lado == 3 else 1) else 0
+		_checar(certos == cantos.size() and pintados.is_empty(),
+			"%s: os %d pássaros recortados no lugar, sem sobrar pixel (%d certos, %d sobrando)" % [arte, cantos.size(), certos, pintados.size()])
 
 
 func _testar_adiantar_e_pular() -> void:

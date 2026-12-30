@@ -32,6 +32,13 @@ extends CanvasLayer
 # tudo bate, a tela mostra "BUMERANGUE LIBERADO!" e o rodapé pede o E que abre
 # o domo.
 #
+# O CIENTISTA EXPLICA DE NOVO. No canto de cima à direita fica o rosto dele
+# (scripts/ui/botao_do_cientista.gd): clicou, ele explica este puzzle por cima
+# da tela (timelines/cientista_bumerangue.dtl), com o holofote andando pela
+# caixa do elemento, o Z, o A, os seletores e o átomo (ROTEIRO e
+# retangulos_para). Enquanto ele fala, a tela não responde; quando acaba, o
+# átomo está como estava. Só aparece com o átomo ainda por montar.
+#
 # Fechar a tela no meio e voltar não desmonta o átomo — nem a Cacau morrer no
 # meio do caminho: a fase recarrega, e a gaiola devolve ao puzzle novo quantas
 # partículas de cada tipo já estavam no átomo (ver progresso() e o cabeçalho de
@@ -66,6 +73,7 @@ signal puzzle_resolvido
 signal progresso_mudou(dados: Dictionary)
 
 const FONTE := preload("res://assets/fonts/ari-w9500-display.ttf")
+const BotaoDoCientista := preload("res://scripts/ui/botao_do_cientista.gd")
 
 # ── O átomo pedido ──
 const PROTONS := 6
@@ -116,6 +124,27 @@ const PRESSA_DO_ELETRON := 18.0
 const DURACAO_DA_IDA := 0.22
 const DURACAO_DA_VOLTA := 0.18
 
+# ── A explicação do cientista (ver scripts/ui/explicacao_no_puzzle.gd) ──
+## Uma fala só; cada [signal arg="..."] dela leva o holofote para um lugar
+## (os nomes do retangulos_para).
+const ROTEIRO := [
+	{
+		"fala": "cientista_bumerangue",
+		"mostrar": ["caixa"],
+		"sinais": {
+			"caixa": {"mostrar": ["caixa"]},
+			"z": {"mostrar": ["caixa"], "enfase": ["z"]},
+			"protons": {"mostrar": ["protons", "nucleo"]},
+			"a": {"mostrar": ["caixa"], "enfase": ["a"]},
+			"neutrons": {"mostrar": ["neutrons", "nucleo"]},
+			"eletrons": {"mostrar": ["camada_k", "camada_l", "atomo"]},
+			"camada_k": {"mostrar": ["camada_k", "anel_k"]},
+			"camada_l": {"mostrar": ["camada_l", "atomo"]},
+			"setas": {"mostrar": ["seletores"]},
+		},
+	},
+]
+
 const COR_AMARELO := Color(1, 0.85, 0)
 const COR_CERTO := Color.GREEN
 const COR_ERRO := Color(1.0, 0.35, 0.3)
@@ -145,6 +174,11 @@ var _fase_l: float = 0.0
 ## O progresso() que a gaiola devolveu e que ainda não voltou para o átomo: as
 ## partículas só têm lugar com a tela aberta (ver _repor_guardado).
 var _a_repor: Dictionary = {}
+## O holofote e a explicação do cientista (os nomes que a ExplicacaoNoPuzzle
+## procura), e o rosto dele no canto, que a pede.
+var destaque: DestaqueTutorial
+var explicacao: ExplicacaoNoPuzzle
+var botao_do_cientista: BotaoDoCientista
 
 @onready var led: ColorRect = $RootControl/Tela/Led
 @onready var display: Control = $RootControl/Tela/Display
@@ -187,6 +221,14 @@ func _ready() -> void:
 	for qual: String in seletores:
 		var conta := _conta(qual)
 		conta.set_meta("pos_base", conta.position)
+	# O rosto do cientista no canto e, por cima de tudo, o holofote.
+	botao_do_cientista = BotaoDoCientista.new()
+	$RootControl.add_child(botao_do_cientista)
+	destaque = DestaqueTutorial.new()
+	destaque.name = "Destaque"
+	destaque.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	$RootControl.add_child(destaque)
+	explicacao = ExplicacaoNoPuzzle.new(self, ROTEIRO)
 	_atualizar_contagem()
 
 
@@ -211,6 +253,7 @@ func abrir_puzzle() -> void:
 
 func fechar_puzzle(resolvido: bool) -> void:
 	_sessao += 1
+	explicacao.cancelar()
 	hide()
 	Interacao.marcar_tela_aberta(self, false)
 	set_process(false)
@@ -298,6 +341,9 @@ func _resetar() -> void:
 	_definir_rodape(TXT_INSTRUCAO, true)
 	_atualizar_contagem()
 	atomo.queue_redraw()
+	destaque.limpar(true)
+	botao_do_cientista.sobre = false
+	_mostrar_o_cientista()
 
 
 # A tela "liga" como monitor de tubo: uma linha que abre na vertical.
@@ -328,10 +374,14 @@ func _process(delta: float) -> void:
 	_fase_l += VELOCIDADE_L * delta
 	_girar(_camada_k, RAIO_K, _fase_k, delta)
 	_girar(_camada_l, RAIO_L, _fase_l, delta)
+	_mostrar_o_cientista()
 
 
 func _input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if explicacao.falando:
+		# A fala do cientista está por cima: clique e teclas são dela.
 		return
 	get_viewport().set_input_as_handled()
 	# A tela está por cima de tudo: o E que fecha o puzzle não pode sobrar para
@@ -372,6 +422,9 @@ func _pode_mexer() -> bool:
 func _clicar(pos: Vector2) -> void:
 	if not _pode_mexer():
 		return
+	if botao_do_cientista.contem(pos):
+		explicar()
+		return
 	for qual: String in seletores:
 		var sentido: int = seletores[qual].botao_no_ponto(pos)
 		if sentido != 0:
@@ -381,7 +434,10 @@ func _clicar(pos: Vector2) -> void:
 
 func _atualizar_cursor(pos: Vector2) -> void:
 	var sobre := aguardando_fechamento
-	if _pode_mexer():
+	botao_do_cientista.sobre = _pode_mexer() and botao_do_cientista.contem(pos)
+	if botao_do_cientista.sobre:
+		sobre = true
+	elif _pode_mexer():
 		for qual: String in seletores:
 			if seletores[qual].botao_no_ponto(pos) != 0:
 				sobre = true
@@ -391,7 +447,7 @@ func _atualizar_cursor(pos: Vector2) -> void:
 
 # ------------------------- CONTROLE (ver cursor_virtual.gd) -------------------------
 
-## As duas setas de cada seletor.
+## As duas setas de cada seletor e o rosto do cientista no canto.
 func alvos_do_cursor() -> Array[Rect2]:
 	var alvos: Array[Rect2] = []
 	if not _pode_mexer():
@@ -399,6 +455,8 @@ func alvos_do_cursor() -> Array[Rect2]:
 	for qual: String in seletores:
 		alvos.append(seletores[qual].retangulo_do_botao(1))
 		alvos.append(seletores[qual].retangulo_do_botao(-1))
+	if botao_do_cientista.visible:
+		alvos.append(botao_do_cientista.retangulo())
 	return alvos
 
 
@@ -418,6 +476,54 @@ func dicas_do_controle() -> Array:
 func _ao_trocar_controle(_em_uso: bool) -> void:
 	if aguardando_fechamento:
 		_definir_rodape(Controle.texto(TXT_ABRIR_DOMO, true), true)
+
+
+# ------------------------- O CIENTISTA EXPLICA (ver explicacao_no_puzzle.gd) -------------------------
+
+## O rosto do cientista foi clicado: ele explica o puzzle de novo, por cima da
+## tela. O átomo fica como está.
+func explicar() -> void:
+	if not _pode_mexer() or explicacao.ativa():
+		return
+	botao_do_cientista.sobre = false
+	Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+	explicacao.comecar()
+	_mostrar_o_cientista()
+
+
+## O rosto fica no canto enquanto há átomo para montar e ele não está falando.
+func _mostrar_o_cientista() -> void:
+	botao_do_cientista.visible = _pode_mexer() and not explicacao.ativa()
+
+
+## Os lugares da tela que o holofote acende, pelos nomes do ROTEIRO.
+func retangulos_para(nomes: Array) -> Array[Rect2]:
+	var escala := atomo.get_global_transform().get_scale().x
+	var meio := centro_na_tela()
+	var retangulos: Array[Rect2] = []
+	for nome in nomes:
+		match nome:
+			"caixa":
+				retangulos.append($RootControl/Tela/Display/GrupoAtomo/Caixa.get_global_rect().grow(4.0))
+			"z":
+				retangulos.append(ExplicacaoNoPuzzle.retangulo_do_texto($RootControl/Tela/Display/GrupoAtomo/Caixa/Numero))
+			"a":
+				retangulos.append(ExplicacaoNoPuzzle.retangulo_do_texto($RootControl/Tela/Display/GrupoAtomo/Caixa/Massa))
+			"protons", "neutrons", "camada_k", "camada_l":
+				retangulos.append((seletores[nome] as Control).get_global_rect())
+			"seletores":
+				retangulos.append($RootControl/Tela/Display/GrupoAtomo/Seletores.get_global_rect().grow(4.0))
+			"atomo":
+				retangulos.append(atomo.get_global_rect())
+			"nucleo":
+				var raio := (RAIO_NUCLEO + 8.0) * escala
+				retangulos.append(Rect2(meio - Vector2(raio, raio), Vector2(raio, raio) * 2.0))
+			"anel_k":
+				var raio := (RAIO_K + 12.0) * escala
+				retangulos.append(Rect2(meio - Vector2(raio, raio), Vector2(raio, raio) * 2.0))
+			_:
+				push_warning("PuzzleCarbono: lugar \"%s\" desconhecido" % nome)
+	return retangulos
 
 
 # ------------------------- AS SETAS -------------------------

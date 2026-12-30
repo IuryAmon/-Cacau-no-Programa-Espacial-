@@ -48,10 +48,6 @@
 [ext_resource type="Script" uid="uid://bwthsy25tcyqf" path="res://scripts/laboratorio_world2.gd" id="22_lab_world2"]
 [ext_resource type="AudioStream" uid="uid://b5uqmxdrs4cnu" path="res://sounds/somPorta_abrindo.wav" id="23_som_abrindo"]
 [ext_resource type="AudioStream" uid="uid://chirii1gw8txo" path="res://sounds/somPorta_fechando.wav" id="24_som_fechando"]
-[ext_resource type="Script" uid="uid://byavbxtivmb8w" path="res://scripts/icone_tecla_reativo.gd" id="25_icone_tecla"]
-[ext_resource type="Texture2D" uid="uid://cfiut0eh7ggs8" path="res://assets/UI/gdb-keyboard-2.png" id="26_teclado"]
-[ext_resource type="Texture2D" uid="uid://8fynctyjqpl5" path="res://assets/UI/gdb-playstation-2.png" id="27_controle"]
-[ext_resource type="FontFile" uid="uid://ddvvjc61ngamd" path="res://assets/fonts/ari-w9500-display.ttf" id="52_wqo5x"]
 [ext_resource type="Script" uid="uid://cfo1r2r10w2kc" path="res://scripts/passagem_laser.gd" id="53_passagem"]
 [ext_resource type="PackedScene" uid="uid://dcikgbwqvts33" path="res://scenes/cientista.tscn" id="54_cientista"]
 [ext_resource type="PackedScene" path="res://scenes/fases/componentes/painel_chonps.tscn" id="55_painel"]
@@ -59,10 +55,9 @@
 [ext_resource type="PackedScene" path="res://scenes/fases/componentes/porta_ala_eletrolise.tscn" id="57_portaelet"]
 [ext_resource type="Script" uid="uid://de6apnlkv41uf" path="res://scripts/cutscene_final_fase.gd" id="58_cutscene"]
 [ext_resource type="PackedScene" path="res://scenes/fases/componentes/receptor_chonps.tscn" id="59_receptor"]
-[ext_resource type="PackedScene" uid="uid://x7g0iv3nlm8q" path="res://scenes/fases/componentes/porta_metal_macarico.tscn" id="62_porta_metal"]
 [ext_resource type="Script" uid="uid://cemix3p8exsjs" path="res://scripts/fases/passagem_de_cena.gd" id="60_passagem_de_cena"]
-[ext_resource type="Script" path="res://scripts/fases/placa_de_caminho.gd" id="61_placa_de_caminho"]
-
+[ext_resource type="Script" uid="uid://dve6cpt8qccp4" path="res://scripts/fases/placa_de_caminho.gd" id="61_placa_de_caminho"]
+[ext_resource type="PackedScene" uid="uid://x7g0iv3nlm8q" path="res://scenes/fases/componentes/porta_metal_macarico.tscn" id="62_porta_metal"]
 [ext_resource type="PackedScene" path="res://scenes/fases/componentes/icone_interagir.tscn" id="90_icone_interagir"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_p4rl3"]
@@ -5310,87 +5305,14 @@ animations = [{
 "speed": 14.0
 }]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_porta_w1"]
-atlas = ExtResource("26_teclado")
-region = Rect2(80, 48, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_porta_w2"]
-atlas = ExtResource("26_teclado")
-region = Rect2(80, 160, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_porta_w3"]
-atlas = ExtResource("26_teclado")
-region = Rect2(80, 272, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_porta_w4"]
-atlas = ExtResource("26_teclado")
-region = Rect2(80, 384, 16, 16)
-
-[sub_resource type="SpriteFrames" id="SpriteFrames_porta_tecla_w"]
-animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_porta_w1")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_porta_w2")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_porta_w3")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_porta_w4")
-}],
-"loop": true,
-"name": &"default",
-"speed": 9.0
-}]
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_porta_direcional_bg"]
-atlas = ExtResource("27_controle")
-region = Rect2(5, 495, 46, 45)
-
-[sub_resource type="SpriteFrames" id="SpriteFrames_porta_direcional_bg"]
-animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_porta_direcional_bg")
-}],
-"loop": true,
-"name": &"default",
-"speed": 5.0
-}]
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_porta_cima1"]
-atlas = ExtResource("27_controle")
-region = Rect2(16, 544, 16, 16)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_porta_cima2"]
-atlas = ExtResource("27_controle")
-region = Rect2(32, 544, 16, 16)
-
-[sub_resource type="SpriteFrames" id="SpriteFrames_porta_seta_cima"]
-animations = [{
-"frames": [{
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_porta_cima1")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_porta_cima2")
-}],
-"loop": true,
-"name": &"default",
-"speed": 4.0
-}]
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_revelacao"]
 size = Vector2(60, 484)
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_parede_direita"]
-size = Vector2(40, 1600)
-
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_piso_da_saida"]
 size = Vector2(420, 64)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_parede_direita"]
+size = Vector2(40, 1600)
 
 [node name="Laboratório (world2)" type="Node2D" unique_id=1752772235]
 script = ExtResource("22_lab_world2")
@@ -5447,8 +5369,9 @@ stream = ExtResource("23_som_abrindo")
 position = Vector2(1995.0625, 62.75)
 stream = ExtResource("24_som_fechando")
 
-[node name="IconeInteragir" parent="PortaSimulador" instance=ExtResource("90_icone_interagir")]
+[node name="IconeInteragir" parent="PortaSimulador" unique_id=1748058323 instance=ExtResource("90_icone_interagir")]
 position = Vector2(1995.0625, -109.00001)
+frame_progress = 0.80872047
 
 [node name="PassagemLaser" type="Node2D" parent="." unique_id=576317393]
 position = Vector2(154, 104)
@@ -5495,6 +5418,7 @@ tag_aqui = "volta_da_oficina"
 direcao_saida = -1.0
 
 [node name="FossoVentilacao" parent="." unique_id=800959447 instance=ExtResource("56_portafase")]
+visible = false
 position = Vector2(3320, 181)
 rotulo = "FOSSO DE VENTILAÇÃO (subsolo)"
 cena_destino = "res://scenes/fases/fase3_subsolo.tscn"
@@ -5517,7 +5441,6 @@ distancia_entrada = 110.0
 [node name="PlacaDestilador" type="Node2D" parent="." unique_id=1930470122]
 position = Vector2(3396, 4)
 script = ExtResource("61_placa_de_caminho")
-texto = "TORRE DE GASES"
 
 [node name="PortaMetalTorre" parent="." unique_id=1930470123 instance=ExtResource("62_porta_metal")]
 position = Vector2(3532, 178)

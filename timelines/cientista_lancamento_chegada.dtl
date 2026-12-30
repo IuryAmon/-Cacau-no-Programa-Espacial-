@@ -1,5 +1,5 @@
-join cacau (cacau_feliz) left
-join cientista (cientista_feliz) right
+join cacau (cacau_feliz) pos=x0.8 [mirrored="true"]
+join cientista (cientista_feliz) pos=x0.2 [mirrored="true"]
 cientista (cientista_feliz): Cacau! Corre, senão você vai perder!
 cacau: Perder o quê?!
 cientista (cientista_mto_feliz): Vem comigo, pra beirada!
