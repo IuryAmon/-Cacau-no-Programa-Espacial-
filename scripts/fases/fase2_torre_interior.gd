@@ -23,7 +23,8 @@ extends FaseBase
 #   Andar5_Torretas    três torretas quebráveis (um acerto de bumerangue).
 #   Andar6_FogoEVapor  chamas (o jato de N₂ apaga: nitrogênio não alimenta o
 #                      fogo) e o PuzzleDoVapor: acertar o Ventilador desliga a
-#                      corrente de vapor.
+#                      corrente de vapor, que sopra ora para um lado, ora para
+#                      o outro.
 #   Andar7_Topo        o laser a meia altura, a plataforma móvel por baixo dos
 #                      espinhos e a PortaTelhado, a portinha que sai lá em cima.
 #

@@ -185,8 +185,16 @@ enfeite, como o `Fundo` ou o `Cenario`, ela é só desenho e a Cacau atravessa.
 Selecione o nó e use o Inspetor. As propriedades mais usadas:
 
 - `ChapaSoldada`, `PisoEletrificado`, `CorrenteVapor`, `BlocoAlternavel`:
-  **`tamanho`** redimensiona colisão e placeholder juntos.
-- `CorrenteVapor`: **`empuxo`** (a Cacau anda a 350 px/s) e **`direcao`**.
+  **`tamanho`** redimensiona a colisão e o desenho juntos.
+- `CorrenteVapor`: o vento sopra para um lado, acalma e sopra para o outro. No
+  jogo a área não aparece, só os riscos de vapor; no editor ela é o retângulo da
+  colisão. **`empuxo`** é a força no ar (a Cacau anda a 350 px/s), **`no_chao`**
+  é quanto dela sobra andando no chão (parada, ela não é arrastada) e
+  **`direcao`** é o lado em que começa. Em **Ritmo**, `tempo_soprando`,
+  `tempo_virada`, `atraso` (para dois ventos não virarem juntos) e `alternar`
+  (desligado, sopra sempre para o mesmo lado). Em **Som**, `volume_db` e
+  `alcance_som`: o som é o `sounds/vento_continuo.ogg`, um laço feito do
+  `vento.mp3`, e sobe e desce com a força do vento.
 - `AlvoBumerangue`: **`permanece_ativo`** (interruptor definitivo) ou a
   **`janela`** em segundos (alvo temporizado).
 - Portas entre as fases: todas são a porta da oficina (`porta_simulador.gd`) —
@@ -1671,7 +1679,7 @@ múltiplo de 192 px. Enquanto o vão não tiver caminho até o andar 1, o
 | 3 | **Plataformas que caem** (as laranja) sobre laser e as **válvulas de purga**: encostar recarrega o jato no ar |
 | 4 | **Morcegos** nos tetos; uma cesta de maçãs |
 | 5 | Três **torretas** quebráveis (o bumerangue desarma cada uma de uma vez) |
-| 6 | **Chamas** (o jato de N₂ apaga: nitrogênio não alimenta o fogo) e o **vapor** que empurra para a direita. O `Ventilador` é um alvo: acertou, o vapor para |
+| 6 | **Chamas** (o jato de N₂ apaga: nitrogênio não alimenta o fogo) e o **vapor**, um vento que empurra ora para um lado, ora para o outro. O `Ventilador` é um alvo: acertou, o vapor para |
 | 7 | O **laser** a meia altura, a **plataforma móvel** por baixo de uma fileira de espinhos (de pé ela passa; pulando, não) e a portinha do telhado |
 
 Cada andar tem uma bandeira de checkpoint perto de onde se chega. A torre não

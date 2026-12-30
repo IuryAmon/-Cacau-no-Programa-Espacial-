@@ -341,17 +341,9 @@ func _comp_corrente_vapor() -> void:
 	var raiz := Area2D.new()
 	raiz.name = "CorrenteVapor"
 	raiz.set_script(load("res://scripts/fases/corrente_vapor.gd"))
-	_colisao(raiz, Vector2(400, 200))
-	_rect(raiz, "Faixa", Vector2(400, 200), Color(0.75, 0.80, 0.88, 0.16), Vector2.ZERO, -2)
-	_particulas(raiz, "Vapor", {
-		"position": Vector2(-200, 0), "amount": 40, "lifetime": 1.4,
-		"direction": Vector2(1, 0), "spread": 8.0,
-		"initial_velocity_min": 224.0, "initial_velocity_max": 308.0,
-		"scale_amount_min": 2.0, "scale_amount_max": 5.0,
-		"color": Color(0.85, 0.9, 0.95, 0.5),
-		"emission_shape": CPUParticles2D.EMISSION_SHAPE_RECTANGLE,
-		"emission_rect_extents": Vector2(8, 100),
-	})
+	# Os riscos de vapor são desenhados pelo script. Cada corrente tem a forma
+	# dela, senão mudar o tamanho de uma mudava o de todas.
+	_colisao(raiz, Vector2(400, 200)).shape.resource_local_to_scene = true
 	_salvar(raiz, DIR_COMPONENTES + "corrente_vapor.tscn")
 
 
